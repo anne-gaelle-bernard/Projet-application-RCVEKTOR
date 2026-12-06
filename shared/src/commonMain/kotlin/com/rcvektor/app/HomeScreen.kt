@@ -1,7 +1,5 @@
 ﻿package com.rcvektor.app
 
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
@@ -9,7 +7,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
+import com.rcvektor.shared.resources.Res
+import com.rcvektor.shared.resources.car
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,7 +67,7 @@ enum class HomeTab(private val fr: String, private val en: String, private val e
 @Composable
 fun HomeScreen(onLang: (Lang) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.Accueil) }
-    BackHandler(enabled = tab != HomeTab.Accueil) { tab = HomeTab.Accueil }
+    PlatformBackHandler(enabled = tab != HomeTab.Accueil) { tab = HomeTab.Accueil }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -92,8 +91,8 @@ fun HomeScreen(onLang: (Lang) -> Unit) {
 @Composable
 private fun HomeFeed() {
     val L = LocalLang.current
-    val ctx = LocalContext.current
-    val soon: (String) -> Unit = { Toast.makeText(ctx, L.pick("$it : bientôt disponible", "$it: coming soon", "$it: disponible pronto"), Toast.LENGTH_SHORT).show() }
+    val toast = LocalToast.current
+    val soon: (String) -> Unit = { toast(L.pick("$it : bientôt disponible", "$it: coming soon", "$it: disponible pronto")) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
@@ -198,7 +197,7 @@ private fun HomeFeed() {
 @Composable
 private fun CarPhoto() {
     Image(
-        painterResource(R.drawable.car), "Buggy RC8B4e",
+        painterResource(Res.drawable.car), "Buggy RC8B4e",
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxWidth().aspectRatio(552f / 241f)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

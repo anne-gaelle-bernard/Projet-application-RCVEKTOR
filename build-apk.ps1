@@ -13,6 +13,6 @@ if (-not (Test-Path "$d\sdk\platforms\android-34")) {
 }
 
 "sdk.dir=$($d -replace '\','/')/sdk" | Set-Content -Encoding ascii "$PSScriptRoot\local.properties"
-& "$d\gradle-8.7\bin\gradle.bat" -p "$PSScriptRoot" assembleRelease --no-daemon
+& "$PSScriptRoot\gradlew.bat" -p "$PSScriptRoot" assembleRelease --no-daemon
 Copy-Item "$PSScriptRoot\app\build\outputs\apk\release\app-release.apk" "$PSScriptRoot\RCVEKTOR.apk" -Force
 Write-Host "APK ready: $PSScriptRoot\RCVEKTOR.apk" -ForegroundColor Green
