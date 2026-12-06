@@ -1,0 +1,4 @@
+gradlew text eol=lf
+*.bat text eol=crlf
+*.yml text eol=lf
+*.swift text eol=lf

@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "RCVEKTOR"
-include(":app")
+include(":app", ":shared")
