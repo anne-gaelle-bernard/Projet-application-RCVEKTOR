@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +32,9 @@ jobs:
             ~/.gradle/wrapper
             ~/.konan
           key: ${{ runner.os }}-kmp-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Generate Xcode project
         run: |
