@@ -1,6 +1,15 @@
 # RCVEKTOR
 
-Application RCVEKTOR pour **Android et iPhone** (Kotlin Multiplatform + Compose Multiplatform) : onboarding, connexion, inscription et écran d'accueil, en français, anglais et espagnol. Le même code d'interface sert aux deux plateformes.
+Application RCVEKTOR pour **Android, iPhone et navigateur web** (Kotlin Multiplatform + Compose Multiplatform) : onboarding, connexion, inscription et écran d'accueil, en français, anglais et espagnol. Le même code d'interface sert aux trois plateformes.
+
+## Version web (gratuite, iPhone et Android)
+
+Ouvrez **[l'application web](https://anne-gaelle-bernard.github.io/Projet-application-RCVEKTOR/)** dans le navigateur du téléphone.
+
+- **iPhone** : dans Safari, touchez **Partager → Sur l'écran d'accueil**. L'icône RCVEKTOR apparaît et l'app s'ouvre en plein écran. Nécessite iOS 18.2 ou plus récent.
+- **Android** : dans Chrome, menu **⋮ → Ajouter à l'écran d'accueil**.
+
+La version web est reconstruite et publiée automatiquement sur GitHub Pages à chaque push (`.github/workflows/web.yml`).
 
 ## Installer sur Android
 
@@ -40,7 +49,10 @@ Le script installe au besoin le SDK Android dans `%USERPROFILE%\.androidbuild`, 
   - `I18n.kt` : langues (FR / EN / ES) et sélecteur de langue
   - `Platform.kt`, `Toast.kt` : réglages enregistrés, langue du téléphone, messages
 - `shared/src/commonMain/composeResources/drawable/` : logo et photo de la voiture
-- `shared/src/androidMain`, `shared/src/iosMain` : petites parties propres à chaque plateforme
+- `shared/src/androidMain`, `shared/src/iosMain`, `shared/src/wasmJsMain` : petites parties propres à chaque plateforme (la page web et ses icônes sont dans `wasmJsMain/resources`)
 - `app/` : application Android (point d'entrée `MainActivity`)
 - `iosApp/` : application iPhone (projet Xcode décrit par `project.yml`, point d'entrée `iOSApp.swift`)
 - `.github/workflows/ios.yml` : construction de l'application iPhone sur un Mac de GitHub
+- `.github/workflows/web.yml` : construction et publication de la version web
+
+Pour tester la version web sur le PC : `gradlew.bat :shared:wasmJsBrowserDevelopmentRun`
