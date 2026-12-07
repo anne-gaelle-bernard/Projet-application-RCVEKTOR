@@ -1,4 +1,4 @@
-﻿package com.rcvektor.app
+package com.rcvektor.app
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
@@ -229,7 +229,7 @@ internal fun HeroCard() {
             }
         }
         Image(
-            painterResource(Res.drawable.logo), "Logo RC Performance",
+            painterResource(Res.drawable.logo), "Logo RC VEKTOR",
             modifier = Modifier.size(162.dp)
         )
     }
