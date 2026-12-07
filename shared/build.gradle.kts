@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -16,6 +17,15 @@ kotlin {
             baseName = "Shared"
             isStatic = true
         }
+    }
+    // Web app (WebAssembly), published on GitHub Pages
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        moduleName = "rcvektor"
+        browser {
+            commonWebpackConfig { outputFileName = "rcvektor.js" }
+        }
+        binaries.executable()
     }
     sourceSets {
         commonMain.dependencies {
