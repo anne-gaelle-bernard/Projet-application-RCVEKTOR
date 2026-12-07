@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>RCVEKTOR</title>
+    <meta name="theme-color" content="#0A0A0B">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="RCVEKTOR">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        html, body { margin: 0; height: 100%; background: #0A0A0B; overflow: hidden; }
+        #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+                   justify-content: center; gap: 20px; color: #A6A6AA; font: 14px -apple-system, Roboto, sans-serif; }
+        #loading img { width: 120px; height: 120px; animation: pulse 1.4s ease-in-out infinite; }
+        #loading p { max-width: 280px; text-align: center; line-height: 1.4; }
+        @keyframes pulse { 50% { transform: scale(0.92); opacity: 0.7; } }
+    </style>
+    <script>
+        // If the app has not started after 20 s, the browser is probably too old for WebAssembly GC.
+        setTimeout(function () {
+            var l = document.getElementById("loading");
+            if (l) l.querySelector("p").textContent =
+                "Le chargement ne démarre pas : mettez à jour votre navigateur (iPhone : iOS 18.2 ou plus récent).";
+        }, 20000);
+    </script>
+    <script type="application/javascript" src="rcvektor.js"></script>
+</head>
+<body>
+    <div id="loading"><img src="icon-192.png" alt="RCVEKTOR"><p>Chargement…</p></div>
+</body>
+</html>
