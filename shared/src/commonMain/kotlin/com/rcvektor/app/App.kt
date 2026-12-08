@@ -198,11 +198,6 @@ fun IntroScreen(onStart: () -> Unit, onLogin: () -> Unit, onSkip: () -> Unit) {
                 L.pick("La technologie au service de votre passion RC", "Technology serving your RC passion", "La tecnología al servicio de tu pasión RC"),
                 color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 31.sp
             )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                L.pick("Pneus, accessoires, gamme OPTIMA et ressources techniques : tout l'univers RCVEKTOR dans votre poche.", "Tyres, accessories, the OPTIMA range and technical resources: the whole RCVEKTOR world in your pocket.", "Neumáticos, accesorios, gama OPTIMA y recursos técnicos: todo el universo RCVEKTOR en tu bolsillo."),
-                color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp
-            )
             Spacer(Modifier.height(12.dp))
         }
 
