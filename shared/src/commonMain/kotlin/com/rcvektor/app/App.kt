@@ -1,4 +1,4 @@
-package com.rcvektor.app
+﻿package com.rcvektor.app
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
@@ -29,15 +29,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,6 +61,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -80,7 +79,7 @@ internal val TextPrimary = Color(0xFFF5F5F5)
 internal val TextSecondary = Color(0xFFA6A6AA)
 internal val TextMuted = Color(0xFF6B6B70)
 
-enum class Screen { Intro, Login, Signup, Home }
+enum class Screen { Intro, Login, Signup, Forgot, VerifyEmail, Home }
 
 @Composable
 fun App() {
@@ -94,8 +93,30 @@ fun App() {
 
 @Composable
 private fun AppContent(onLang: (Lang) -> Unit) {
-    var screen by rememberSaveable { mutableStateOf(Screen.Intro) }
-    PlatformBackHandler(enabled = screen == Screen.Login || screen == Screen.Signup) { screen = Screen.Intro }
+    // Account saved on the device ("Se souvenir de moi"), if any
+    var account by remember { mutableStateOf(Auth.load()) }
+    var persist by remember { mutableStateOf(account != null) }
+    var screen by rememberSaveable {
+        mutableStateOf(when { account == null -> Screen.Intro; account!!.verified -> Screen.Home; else -> Screen.VerifyEmail })
+    }
+    var resetEmail by rememberSaveable { mutableStateOf("") }
+
+    fun signedIn(a: Account, remember: Boolean) {
+        account = a; persist = remember
+        if (remember) Auth.save(a) else Auth.clear()
+        screen = if (a.verified) Screen.Home else Screen.VerifyEmail
+    }
+    fun signOut(to: Screen = Screen.Intro) {
+        Auth.clear(); account = null; screen = to
+    }
+
+    PlatformBackHandler(enabled = screen != Screen.Intro && screen != Screen.Home) {
+        screen = when (screen) {
+            Screen.Forgot -> Screen.Login
+            Screen.VerifyEmail -> { Auth.clear(); account = null; Screen.Login }
+            else -> Screen.Intro
+        }
+    }
 
     Box(
         Modifier
@@ -117,14 +138,32 @@ private fun AppContent(onLang: (Lang) -> Unit) {
                 Screen.Login -> LoginScreen(
                     onBack = { screen = Screen.Intro },
                     onSignup = { screen = Screen.Signup },
-                    onSuccess = { screen = Screen.Home }
+                    onForgot = { resetEmail = it; screen = Screen.Forgot },
+                    onSuccess = ::signedIn
                 )
                 Screen.Signup -> SignupScreen(
                     onBack = { screen = Screen.Intro },
                     onLogin = { screen = Screen.Login },
-                    onSuccess = { screen = Screen.Home }
+                    onSuccess = { signedIn(it, remember = true) }
                 )
-                Screen.Home -> HomeScreen(onLang = onLang)
+                Screen.Forgot -> ForgotPasswordScreen(
+                    initialEmail = resetEmail,
+                    onBack = { screen = Screen.Login }
+                )
+                Screen.VerifyEmail -> account?.let { acc ->
+                    VerifyEmailScreen(
+                        account = acc,
+                        onVerified = { signedIn(it, persist) },
+                        onUpdate = { account = it; if (persist) Auth.save(it) },
+                        onOtherAccount = { signOut(Screen.Login) }
+                    )
+                } ?: LaunchedEffect(Unit) { screen = Screen.Login }
+                Screen.Home -> HomeScreen(
+                    onLang = onLang,
+                    userName = account?.name,
+                    onLogin = { screen = Screen.Login },
+                    onLogout = { signOut(Screen.Login) }
+                )
             }
         }
     }
@@ -164,10 +203,6 @@ fun IntroScreen(onStart: () -> Unit, onLogin: () -> Unit, onSkip: () -> Unit) {
                 L.pick("Pneus, accessoires, gamme OPTIMA et ressources techniques : tout l'univers RCVEKTOR dans votre poche.", "Tyres, accessories, the OPTIMA range and technical resources: the whole RCVEKTOR world in your pocket.", "Neumáticos, accesorios, gama OPTIMA y recursos técnicos: todo el universo RCVEKTOR en tu bolsillo."),
                 color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp
             )
-            Spacer(Modifier.height(18.dp))
-            FeatureRow(Icons.Outlined.DirectionsCar, L.pick("Mon garage", "My garage", "Mi garaje"), L.pick("Suivez vos voitures et vos réglages", "Track your cars and setups", "Sigue tus coches y tus reglajes"))
-            FeatureRow(Icons.Outlined.TrackChanges, L.pick("Catalogue", "Catalogue", "Catálogo"), L.pick("Pneus, accessoires et gamme OPTIMA", "Tyres, accessories and the OPTIMA range", "Neumáticos, accesorios y gama OPTIMA"))
-            FeatureRow(Icons.Filled.Build, L.pick("Atelier", "Workshop", "Taller"), L.pick("Fiches de réglages, conseils et tutos", "Setup sheets, tips and tutorials", "Fichas de reglaje, consejos y tutoriales"))
             Spacer(Modifier.height(12.dp))
         }
 
@@ -178,7 +213,7 @@ fun IntroScreen(onStart: () -> Unit, onLogin: () -> Unit, onSkip: () -> Unit) {
             Spacer(Modifier.width(5.dp))
             Box(Modifier.size(5.dp).clip(CircleShape).background(TextMuted))
         }
-        PrimaryButton(L.pick("COMMENCER", "GET STARTED", "EMPEZAR"), onStart)
+        PrimaryButton(L.pick("COMMENCER", "GET STARTED", "EMPEZAR"), onClick = onStart)
         Spacer(Modifier.height(10.dp))
         SecondaryButton(L.pick("J'ai déjà un compte", "I already have an account", "Ya tengo una cuenta"), onLogin)
         Spacer(Modifier.height(16.dp))
@@ -235,32 +270,13 @@ internal fun HeroCard() {
     }
 }
 
-@Composable
-internal fun FeatureRow(icon: ImageVector, title: String, subtitle: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            .clip(RoundedCornerShape(12.dp)).background(Surface)
-            .border(1.dp, Line, RoundedCornerShape(12.dp))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(SurfaceHi),
-            contentAlignment = Alignment.Center
-        ) { Icon(icon, null, tint = Accent, modifier = Modifier.size(19.dp)) }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(title, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = TextSecondary, fontSize = 12.sp)
-        }
-    }
-}
-
 // ---- Auth 02 · Connexion ---------------------------------------------------
 @Composable
-fun LoginScreen(onBack: () -> Unit, onSignup: () -> Unit, onSuccess: (String) -> Unit) {
+fun LoginScreen(onBack: () -> Unit, onSignup: () -> Unit, onForgot: (String) -> Unit, onSuccess: (Account, Boolean) -> Unit) {
     val L = LocalLang.current
     val toast = LocalToast.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var remember by rememberSaveable { mutableStateOf(true) }
@@ -287,18 +303,24 @@ fun LoginScreen(onBack: () -> Unit, onSignup: () -> Unit, onSuccess: (String) ->
             }
             Spacer(Modifier.weight(1f))
             Text(L.pick("Mot de passe oublié ?", "Forgot password?", "¿Olvidaste la contraseña?"), color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.noRippleClick {
-                    toast(L.pick("Lien de réinitialisation envoyé", "Reset link sent", "Enlace de restablecimiento enviado"))
-                })
+                modifier = Modifier.noRippleClick { onForgot(email.trim()) })
         }
         Spacer(Modifier.height(20.dp))
-        PrimaryButton(L.pick("SE CONNECTER", "SIGN IN", "INICIAR SESIÓN")) {
+        PrimaryButton(L.pick("SE CONNECTER", "SIGN IN", "INICIAR SESIÓN"), loading = busy) {
             val msg = when {
-                !email.contains("@") -> L.pick("Saisissez une adresse e-mail valide", "Enter a valid email address", "Introduce un correo válido")
+                !isEmail(email) -> L.pick("Saisissez une adresse e-mail valide", "Enter a valid email address", "Introduce un correo válido")
                 password.isEmpty() -> L.pick("Saisissez votre mot de passe", "Enter your password", "Introduce tu contraseña")
                 else -> null
             }
-            if (msg == null) onSuccess(email.trim()) else toast(msg)
+            if (msg != null) { toast(msg); return@PrimaryButton }
+            busy = true
+            scope.launch {
+                try {
+                    onSuccess(Auth.signIn(email.trim(), password, L), remember)
+                } catch (e: AuthException) {
+                    toast(authMessage(e.code, L))
+                } finally { busy = false }
+            }
         }
         Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(1.dp).background(Line))
@@ -313,9 +335,11 @@ fun LoginScreen(onBack: () -> Unit, onSignup: () -> Unit, onSuccess: (String) ->
 
 // ---- Auth 03 · Inscription -------------------------------------------------
 @Composable
-fun SignupScreen(onBack: () -> Unit, onLogin: () -> Unit, onSuccess: (String) -> Unit) {
+fun SignupScreen(onBack: () -> Unit, onLogin: () -> Unit, onSuccess: (Account) -> Unit) {
     val L = LocalLang.current
     val toast = LocalToast.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var pass by rememberSaveable { mutableStateOf("") }
@@ -351,19 +375,29 @@ fun SignupScreen(onBack: () -> Unit, onLogin: () -> Unit, onSuccess: (String) ->
             )
         }
         Spacer(Modifier.height(20.dp))
-        PrimaryButton(L.pick("CRÉER MON COMPTE", "CREATE MY ACCOUNT", "CREAR MI CUENTA")) {
+        PrimaryButton(L.pick("CRÉER MON COMPTE", "CREATE MY ACCOUNT", "CREAR MI CUENTA"), loading = busy) {
             val msg = when {
                 name.isBlank() -> L.pick("Choisissez un nom de pilote", "Choose a driver name", "Elige un nombre de piloto")
-                !email.contains("@") -> L.pick("Saisissez une adresse e-mail valide", "Enter a valid email address", "Introduce un correo válido")
+                !isEmail(email) -> L.pick("Saisissez une adresse e-mail valide", "Enter a valid email address", "Introduce un correo válido")
                 pass.length < 8 -> L.pick("Le mot de passe doit contenir 8 caractères minimum", "Password must be at least 8 characters", "La contraseña debe tener al menos 8 caracteres")
                 pass != pass2 -> L.pick("Les mots de passe ne correspondent pas", "Passwords don't match", "Las contraseñas no coinciden")
                 !accepted -> L.pick("Acceptez les conditions pour continuer", "Accept the terms to continue", "Acepta las condiciones para continuar")
                 else -> null
             }
-            if (msg == null) onSuccess(name.trim()) else toast(msg)
+            if (msg != null) { toast(msg); return@PrimaryButton }
+            busy = true
+            scope.launch {
+                try {
+                    onSuccess(Auth.signUp(name.trim(), email.trim(), pass, L))
+                } catch (e: AuthException) {
+                    toast(authMessage(e.code, L))
+                } finally { busy = false }
+            }
         }
     }
 }
+
+internal fun isEmail(s: String) = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(s.trim())
 
 // ---- Shared auth layout ----------------------------------------------------
 @Composable
@@ -512,15 +546,16 @@ internal fun AccentCheckbox(checked: Boolean) {
 }
 
 @Composable
-internal fun PrimaryButton(text: String, onClick: () -> Unit) {
+internal fun PrimaryButton(text: String, loading: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(12.dp))
             .background(Brush.verticalGradient(listOf(AccentBright, Accent, AccentDeep)))
             .border(1.dp, AccentBright.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
+            .clickable(enabled = !loading, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = OnAccent, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+        if (loading) CircularProgressIndicator(color = OnAccent, strokeWidth = 2.5.dp, modifier = Modifier.size(22.dp))
+        else Text(text, color = OnAccent, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
     }
 }
 

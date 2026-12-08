@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.NorthEast
@@ -65,7 +67,8 @@ enum class HomeTab(private val fr: String, private val en: String, private val e
 
 // ---- Nav · 01 Accueil ------------------------------------------------------
 @Composable
-fun HomeScreen(onLang: (Lang) -> Unit) {
+fun HomeScreen(onLang: (Lang) -> Unit, userName: String?, onLogin: () -> Unit, onLogout: () -> Unit) {
+    val L = LocalLang.current
     var tab by rememberSaveable { mutableStateOf(HomeTab.Accueil) }
     PlatformBackHandler(enabled = tab != HomeTab.Accueil) { tab = HomeTab.Accueil }
 
@@ -76,11 +79,23 @@ fun HomeScreen(onLang: (Lang) -> Unit) {
         ) {
             Brand()
             Spacer(Modifier.weight(1f))
-            LanguageSwitch(LocalLang.current, onLang)
+            LanguageSwitch(L, onLang)
+            Spacer(Modifier.width(12.dp))
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(Surface).border(1.dp, Line, CircleShape)
+                    .clickable { if (userName != null) onLogout() else onLogin() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (userName != null) Icons.AutoMirrored.Outlined.Logout else Icons.AutoMirrored.Outlined.Login,
+                    if (userName != null) L.pick("Se déconnecter", "Sign out", "Cerrar sesión") else L.pick("Se connecter", "Sign in", "Iniciar sesión"),
+                    tint = TextSecondary, modifier = Modifier.size(18.dp)
+                )
+            }
         }
         Box(Modifier.weight(1f)) {
             when (tab) {
-                HomeTab.Accueil -> HomeFeed()
+                HomeTab.Accueil -> HomeFeed(userName)
                 else -> ComingSoon(tab)
             }
         }
@@ -89,7 +104,7 @@ fun HomeScreen(onLang: (Lang) -> Unit) {
 }
 
 @Composable
-private fun HomeFeed() {
+private fun HomeFeed(userName: String?) {
     val L = LocalLang.current
     val toast = LocalToast.current
     val soon: (String) -> Unit = { toast(L.pick("$it : bientôt disponible", "$it: coming soon", "$it: disponible pronto")) }
@@ -98,6 +113,10 @@ private fun HomeFeed() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
         Spacer(Modifier.height(8.dp))
+        if (!userName.isNullOrBlank()) {
+            Text(L.pick("Bonjour, $userName", "Hello, $userName", "Hola, $userName"), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(2.dp))
+        }
         Text(L.pick("Chaque tour compte.", "Every lap counts.", "Cada vuelta cuenta."), color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         Text(L.pick("La technologie au service de votre passion RC", "Technology serving your RC passion", "La tecnología al servicio de tu pasión RC"), color = TextSecondary, fontSize = 13.sp)

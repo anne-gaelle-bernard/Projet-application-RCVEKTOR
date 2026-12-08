@@ -35,9 +35,19 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.materialIconsExtended)
             implementation(compose.components.resources)
+            // Accounts (Firebase Authentication REST API)
+            implementation("io.ktor:ktor-client-core:3.0.1")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
         }
         androidMain.dependencies {
             implementation("androidx.activity:activity-compose:1.9.3")
+            implementation("io.ktor:ktor-client-okhttp:3.0.1")
+        }
+        iosMain.dependencies {
+            implementation("io.ktor:ktor-client-darwin:3.0.1")
+        }
+        wasmJsMain.dependencies {
+            implementation("io.ktor:ktor-client-js:3.0.1")
         }
     }
 }
