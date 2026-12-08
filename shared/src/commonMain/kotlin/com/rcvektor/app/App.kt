@@ -53,7 +53,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -184,24 +187,42 @@ fun IntroScreen(onStart: () -> Unit, onLogin: () -> Unit, onSkip: () -> Unit) {
                 modifier = Modifier.noRippleClick(onSkip).padding(6.dp))
         }
 
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        // Everything centred in the free space between the header and the buttons
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
             HeroCard()
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(22.dp))
             Text(
                 L.pick("TECHNOLOGIE RC", "RC TECHNOLOGY", "TECNOLOGÍA RC"), color = OnAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                letterSpacing = 0.6.sp,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(Accent)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                letterSpacing = 1.5.sp,
+                modifier = Modifier.clip(RoundedCornerShape(50))
+                    .background(Brush.horizontalGradient(listOf(AccentDeep, Accent, AccentDeep)))
+                    .padding(horizontal = 14.dp, vertical = 5.dp)
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
-                L.pick("La technologie au service de votre passion RC", "Technology serving your RC passion", "La tecnología al servicio de tu pasión RC"),
-                color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 31.sp
+                buildAnnotatedString {
+                    append(L.pick("La technologie au service de votre ", "Technology serving your ", "La tecnología al servicio de tu "))
+                    withStyle(SpanStyle(color = AccentBright)) { append(L.pick("passion RC", "RC passion", "pasión RC")) }
+                },
+                color = TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 34.sp,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp)
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(18.dp))
+            // small chequered-flag style separator
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(36.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Accent))))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Silver))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.width(36.dp).height(2.dp).background(Brush.horizontalGradient(listOf(Accent, Color.Transparent))))
+            }
         }
 
-        Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Box(Modifier.size(width = 18.dp, height = 5.dp).clip(CircleShape).background(Accent))
             Spacer(Modifier.width(5.dp))
             Box(Modifier.size(5.dp).clip(CircleShape).background(TextMuted))
@@ -224,16 +245,8 @@ internal fun HeroCard() {
     val pulse by spin.animateFloat(
         0.55f, 0.95f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "pulse"
     )
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(230.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF1A1A1C), Color(0xFF0E0E0F))))
-            .border(1.dp, Line, RoundedCornerShape(18.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(214.dp)) {
+    Box(Modifier.size(270.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(270.dp)) {
             val c = center
             val r = size.minDimension / 2
             // red glow behind the logo
@@ -260,7 +273,7 @@ internal fun HeroCard() {
         }
         Image(
             painterResource(Res.drawable.logo), "Logo RC VEKTOR",
-            modifier = Modifier.size(162.dp)
+            modifier = Modifier.size(200.dp)
         )
     }
 }
