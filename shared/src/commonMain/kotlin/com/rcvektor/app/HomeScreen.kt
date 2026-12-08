@@ -130,11 +130,6 @@ private fun HomeFeed(userName: String?) {
                 L.pick("La passion RC, de la piste à l'atelier.", "RC passion, from the track to the workshop.", "La pasión RC, de la pista al taller."),
                 color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                L.pick("Pneus, accessoires, gamme OPTIMA et ressources techniques : retrouvez l'univers RCVEKTOR au même endroit.", "Tyres, accessories, the OPTIMA range and technical resources: the whole RCVEKTOR world in one place.", "Neumáticos, accesorios, gama OPTIMA y recursos técnicos: todo el universo RCVEKTOR en un solo lugar."),
-                color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp
-            )
             Spacer(Modifier.height(14.dp))
             AccentPill(L.pick("Explorer toutes les rubriques", "Explore all sections", "Explorar todas las secciones"), Icons.AutoMirrored.Filled.ArrowForward) { soon(L.pick("Rubriques", "Sections", "Secciones")) }
         }
