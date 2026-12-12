@@ -29,7 +29,9 @@ export const Auth = {
     useLanguage(lang);
     const { user } = await createUserWithEmailAndPassword(a, email, password);
     await updateProfile(user, { displayName: name });
-    await createProfile(user.uid, { name, email: user.email ?? email, lang });
+    // The account exists from here on: if the profile can't be written now (offline, database
+    // rules), it is created at the next sign-in by loadProfile, so don't fail the sign-up.
+    await createProfile(user.uid, { name, email: user.email ?? email, lang }).catch(() => {});
     await sendEmailVerification(user);
     await Prefs.set('remember', '1');
     return user;
