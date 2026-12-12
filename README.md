@@ -1,58 +1,85 @@
 # RCVEKTOR
 
-Application RCVEKTOR pour **Android, iPhone et navigateur web** (Kotlin Multiplatform + Compose Multiplatform) : onboarding, connexion, inscription et écran d'accueil, en français, anglais et espagnol. Le même code d'interface sert aux trois plateformes.
+Application RCVEKTOR pour **iPhone, Android et navigateur web**, écrite en **React Native + TypeScript** avec **Expo**. Un seul code sert aux trois plateformes : onboarding, connexion, inscription, validation de l'e-mail, mot de passe oublié et écran d'accueil, en français, anglais et espagnol.
 
-## Version web (gratuite, iPhone et Android)
+## Télécharger l'application
 
-Ouvrez **[l'application web](https://anne-gaelle-bernard.github.io/Projet-application-RCVEKTOR/)** dans le navigateur du téléphone.
+Les applications sont reconstruites automatiquement par GitHub à chaque push sur `main` (onglet **Actions**).
 
-- **iPhone** : dans Safari, touchez **Partager → Sur l'écran d'accueil**. L'icône RCVEKTOR apparaît et l'app s'ouvre en plein écran. Nécessite iOS 18.2 ou plus récent.
-- **Android** : dans Chrome, menu **⋮ → Ajouter à l'écran d'accueil**.
+| Plateforme | Fichier |
+|---|---|
+| Android | [RCVEKTOR.apk](https://github.com/anne-gaelle-bernard/Projet-application-RCVEKTOR/releases/download/android-latest/RCVEKTOR.apk) |
+| iPhone | [RCVEKTOR-iphone.ipa](https://github.com/anne-gaelle-bernard/Projet-application-RCVEKTOR/releases/download/iphone-latest/RCVEKTOR-iphone.ipa) |
+| Simulateur iPhone | [RCVEKTOR-simulator.zip](https://github.com/anne-gaelle-bernard/Projet-application-RCVEKTOR/releases/download/iphone-latest/RCVEKTOR-simulator.zip) |
+| Web | [anne-gaelle-bernard.github.io/Projet-application-RCVEKTOR](https://anne-gaelle-bernard.github.io/Projet-application-RCVEKTOR/) (GitHub Pages à activer : Settings → Pages → Source : GitHub Actions) |
 
-La version web est reconstruite et publiée automatiquement sur GitHub Pages à chaque push (`.github/workflows/web.yml`).
+### Android
 
-## Installer sur Android
+1. Sur le téléphone, ouvrez le lien **RCVEKTOR.apk** ci-dessus.
+2. Ouvrez le fichier téléchargé. Si Android bloque l'installation : **Paramètres → Autoriser cette source**.
+3. Touchez **Installer**. Si Play Protect avertit : **Plus de détails → Installer quand même** (l'APK est signé avec une clé de test).
 
-1. Sur le téléphone, ouvrez : **[Télécharger RCVEKTOR.apk](https://github.com/anne-gaelle-bernard/Projet-application-RCVEKTOR/raw/main/RCVEKTOR.apk)**
-2. Ouvrez le fichier téléchargé.
-3. Si Android bloque l'installation, touchez **Paramètres**, activez **Autoriser cette source**, puis revenez.
-4. Touchez **Installer**. Si Play Protect affiche un avertissement : **Plus de détails → Installer quand même** (l'APK est signé avec une clé de test).
+### iPhone (depuis un PC Windows)
 
-## Installer sur iPhone (depuis un PC Windows)
-
-L'application iPhone est construite automatiquement par GitHub à chaque push (onglet **Actions**). Elle n'est pas signée : on la signe avec son propre identifiant Apple grâce à **Sideloadly** (gratuit).
+L'application iPhone n'est pas signée : on la signe avec son propre identifiant Apple grâce à **Sideloadly** (gratuit).
 
 1. Sur le PC, installez **iTunes** et **iCloud** depuis le site d'Apple (pas les versions du Microsoft Store), puis **[Sideloadly](https://sideloadly.io)**.
-2. Téléchargez **[RCVEKTOR-iphone.ipa](https://github.com/anne-gaelle-bernard/Projet-application-RCVEKTOR/releases/download/iphone-latest/RCVEKTOR-iphone.ipa)**.
+2. Téléchargez **RCVEKTOR-iphone.ipa**.
 3. Branchez l'iPhone en USB, déverrouillez-le et touchez **Se fier à cet ordinateur**.
 4. Dans Sideloadly, glissez le fichier `.ipa`, saisissez votre identifiant Apple, cliquez sur **Start**.
 5. Sur l'iPhone :
    - **Réglages → Confidentialité et sécurité → Mode développeur** : activez-le (l'iPhone redémarre).
    - **Réglages → Général → VPN et gestion de l'appareil** : touchez votre identifiant Apple puis **Faire confiance**.
-6. Ouvrez **RCVEKTOR** depuis l'écran d'accueil.
 
-Avec un identifiant Apple gratuit, l'application expire au bout de **7 jours** : relancez simplement l'étape 4 (Sideloadly peut le faire automatiquement). Avec un compte Apple Developer (99 $/an), elle peut passer par TestFlight puis l'App Store.
+Avec un identifiant Apple gratuit, l'application expire au bout de **7 jours** : relancez l'étape 4.
 
-## Recompiler l'APK Android (Windows)
+### Simulateur iPhone (sans iPhone ni Mac)
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build-apk.ps1
+Le build GitHub lance aussi l'application dans un simulateur iPhone et publie des captures d'écran avec la version. Pour l'utiliser vous-même : créez un compte gratuit sur **[appetize.io](https://appetize.io)** puis envoyez-y **RCVEKTOR-simulator.zip**.
+
+## Comptes (Firebase)
+
+Les comptes utilisent **Firebase Authentication** (gratuit). Il faut la clé API Web du projet Firebase :
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → créez le projet → **Authentication → Sign-in method → Adresse e-mail/Mot de passe** : activez.
+2. **Paramètres du projet → Général** : copiez la **Clé API Web** (`AIza...`).
+3. Sur GitHub : **Settings → Secrets and variables → Actions → New repository secret**, nom `EXPO_PUBLIC_FIREBASE_API_KEY`, valeur : la clé. En local, mettez `EXPO_PUBLIC_FIREBASE_API_KEY=AIza...` dans un fichier `.env`.
+
+## Développer
+
+Prérequis : [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```bash
+npm install
+npx expo start        # puis "a" (Android), "w" (web), ou scannez le QR code avec Expo Go
+npx tsc --noEmit      # vérification TypeScript
 ```
 
-Le script installe au besoin le SDK Android dans `%USERPROFILE%\.androidbuild`, compile l'application et copie le résultat dans `RCVEKTOR.apk`.
+Les dossiers natifs `android/` et `ios/` ne sont pas dans le dépôt : Expo les génère (`npx expo prebuild`) à partir de `app.json`.
 
 ## Structure
 
-- `shared/src/commonMain/kotlin/com/rcvektor/app/` : toute l'interface, commune à Android et iPhone
-  - `App.kt` : navigation, écrans Intro, Connexion et Inscription, composants partagés
-  - `HomeScreen.kt` : écran d'accueil et barre d'onglets
-  - `I18n.kt` : langues (FR / EN / ES) et sélecteur de langue
-  - `Platform.kt`, `Toast.kt` : réglages enregistrés, langue du téléphone, messages
-- `shared/src/commonMain/composeResources/drawable/` : logo et photo de la voiture
-- `shared/src/androidMain`, `shared/src/iosMain`, `shared/src/wasmJsMain` : petites parties propres à chaque plateforme (la page web et ses icônes sont dans `wasmJsMain/resources`)
-- `app/` : application Android (point d'entrée `MainActivity`)
-- `iosApp/` : application iPhone (projet Xcode décrit par `project.yml`, point d'entrée `iOSApp.swift`)
-- `.github/workflows/ios.yml` : construction de l'application iPhone sur un Mac de GitHub
-- `.github/workflows/web.yml` : construction et publication de la version web
-
-Pour tester la version web sur le PC : `gradlew.bat :shared:wasmJsBrowserDevelopmentRun`
+```
+index.ts                  point d'entrée
+app.json                  nom, icônes, identifiants (com.rcvektor.app), écran de démarrage
+assets/                   logo, photo de la voiture, icônes
+src/
+  App.tsx                 navigation entre les écrans, session enregistrée, bouton retour Android
+  theme.ts                couleurs RCVEKTOR
+  screens/
+    IntroScreen.tsx       écran d'accueil (logo animé)
+    AuthScreens.tsx       connexion, inscription, mot de passe oublié, validation de l'e-mail
+    HomeScreen.tsx        page d'accueil, cartes, statistiques, barre d'onglets
+  components/
+    ui.tsx                boutons, champs, mises en page communes
+    LanguageSwitch.tsx    sélecteur FR / EN / ES
+    Toast.tsx             messages en bas de l'écran
+  lib/
+    auth.ts               comptes Firebase (inscription, connexion, e-mails)
+    i18n.ts               langues
+    storage.ts            réglages enregistrés sur l'appareil
+.github/workflows/
+  android.yml             construit l'APK Android
+  ios.yml                 construit l'app iPhone et la lance dans le simulateur
+  web.yml                 publie la version web sur GitHub Pages
+```

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Account, Auth } from './src/auth';
-import { Lang, LangContext, loadLang, saveLang } from './src/i18n';
-import { ToastHost } from './src/toast';
-import { C } from './src/theme';
-import { IntroScreen } from './src/screens/IntroScreen';
-import { ForgotPasswordScreen, LoginScreen, SignupScreen, VerifyEmailScreen } from './src/screens/AuthScreens';
-import { HomeScreen, HomeTab } from './src/screens/HomeScreen';
+import { Account, Auth } from './lib/auth';
+import { Lang, LangContext, loadLang, saveLang } from './lib/i18n';
+import { ToastHost } from './components/Toast';
+import { C } from './theme';
+import { IntroScreen } from './screens/IntroScreen';
+import { ForgotPasswordScreen, LoginScreen, SignupScreen, VerifyEmailScreen } from './screens/AuthScreens';
+import { HomeScreen, HomeTab } from './screens/HomeScreen';
 
 type Screen = 'intro' | 'login' | 'signup' | 'forgot' | 'verify' | 'home';
 

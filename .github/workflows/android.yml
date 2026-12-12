@@ -4,11 +4,15 @@ name: Android build
 
 on:
   push:
-    branches: [main, react-native]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# Firebase Web API key, from the repository secret of the same name (see README)
+env:
+  EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
 
 jobs:
   android:

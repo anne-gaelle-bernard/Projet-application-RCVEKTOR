@@ -5,15 +5,15 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useLang } from './i18n';
-import { C, accentGradient } from './theme';
+import { useLang } from '../lib/i18n';
+import { C, accentGradient } from '../theme';
 
 export type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 export function Brand() {
   return (
     <View style={s.row}>
-      <Image source={require('../assets/logo.png')} style={{ width: 30, height: 30 }} />
+      <Image source={require('../../assets/logo.png')} style={{ width: 30, height: 30 }} />
       <Text style={s.brand}>RCVEKTOR</Text>
     </View>
   );

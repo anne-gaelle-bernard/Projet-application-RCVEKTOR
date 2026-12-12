@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from './theme';
+import { C } from '../theme';
 
 /** Shows a short message at the bottom of the screen (same look on Android and iPhone). */
 const ToastContext = createContext<(msg: string) => void>(() => {});

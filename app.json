@@ -39,6 +39,9 @@
       "expo-font"
     ],
     "scheme": "rcvektor",
-    "backgroundColor": "#0A0A0B"
+    "backgroundColor": "#0A0A0B",
+    "experiments": {
+      "baseUrl": "/Projet-application-RCVEKTOR"
+    }
   }
 }

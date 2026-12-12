@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Account, Auth, AuthError, authMessage, isEmail } from '../auth';
+import { Account, Auth, AuthError, authMessage, isEmail } from '../lib/auth';
 import {
   AuthScaffold, Checkbox, FieldLabel, FooterLink, Gap, InfoText, InputField, PasswordField,
   PrimaryButton, SecondaryButton, SimpleScaffold, s,
-} from '../components';
-import { useLang } from '../i18n';
-import { useToast } from '../toast';
+} from '../components/ui';
+import { useLang } from '../lib/i18n';
+import { useToast } from '../components/Toast';
 import { C } from '../theme';
 
 // ---- Connexion --------------------------------------------------------------

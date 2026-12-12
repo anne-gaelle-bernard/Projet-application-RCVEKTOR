@@ -3,9 +3,10 @@ import { Image, LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
-import { Brand, Gap, IconName, PrimaryButton } from '../components';
-import { LanguageSwitch, useLang } from '../i18n';
-import { useToast } from '../toast';
+import { Brand, Gap, IconName, PrimaryButton } from '../components/ui';
+import { LanguageSwitch } from '../components/LanguageSwitch';
+import { useLang } from '../lib/i18n';
+import { useToast } from '../components/Toast';
 import { C, accentGradient } from '../theme';
 
 type Tab = 'home' | 'garage' | 'races' | 'explore';

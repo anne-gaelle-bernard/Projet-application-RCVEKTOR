@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Line, RadialGradient, Stop, Circle } from 'react-native-svg';
-import { Brand, PrimaryButton, SecondaryButton, Gap } from '../components';
-import { useLang } from '../i18n';
+import { Brand, PrimaryButton, SecondaryButton, Gap } from '../components/ui';
+import { useLang } from '../lib/i18n';
 import { C } from '../theme';
 
 export function IntroScreen(p: { onStart: () => void; onLogin: () => void; onSkip: () => void }) {
