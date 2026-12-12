@@ -1,0 +1,62 @@
+# Builds the Android app (React Native / Expo) and publishes RCVEKTOR.apk
+# on the "android-latest" release.
+name: Android build
+
+on:
+  push:
+    branches: [main, react-native]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Generate the Android project (Expo prebuild)
+        run: npx expo prebuild -p android --clean
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-rn-gradle-${{ hashFiles('package-lock.json') }}
+
+      - name: Build APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk RCVEKTOR.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RCVEKTOR-android
+          path: RCVEKTOR.apk
+
+      - name: Publish download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest RCVEKTOR.apk --prerelease --target "$GITHUB_SHA" \
+            --title "RCVEKTOR Android (dernière version)" \
+            --notes "APK Android construit depuis $GITHUB_SHA (signé avec une clé de test)."
