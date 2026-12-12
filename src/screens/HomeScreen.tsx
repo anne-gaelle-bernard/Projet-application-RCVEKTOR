@@ -214,8 +214,9 @@ function Sparkline({ values, height }: { values: number[]; height: number }) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const min = Math.min(...values), max = Math.max(...values);
-  const stepX = width / (values.length - 1);
-  const pt = (i: number) => [i * stepX, height * ((values[i] - min) / (max - min)) * 0.85 + height * 0.05] as const;
+  const pad = 5; // room for the end dot
+  const stepX = (width - pad * 2) / (values.length - 1);
+  const pt = (i: number) => [pad + i * stepX, height * ((values[i] - min) / (max - min)) * 0.85 + height * 0.05] as const;
   const line = values.map((_, i) => `${i ? 'L' : 'M'}${pt(i)[0]},${pt(i)[1]}`).join(' ');
   const [lx, ly] = pt(values.length - 1);
   return (
@@ -228,7 +229,7 @@ function Sparkline({ values, height }: { values: number[]; height: number }) {
               <Stop offset="1" stopColor={C.accent} stopOpacity={0} />
             </SvgGradient>
           </Defs>
-          <Path d={`${line} L${width},${height} L0,${height} Z`} fill="url(#fill)" />
+          <Path d={`${line} L${width - pad},${height} L${pad},${height} Z`} fill="url(#fill)" />
           <Path d={line} stroke={C.accent} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           <Circle cx={lx} cy={ly} r={4} fill="#fff" />
           <Circle cx={lx} cy={ly} r={2.5} fill={C.accent} />
