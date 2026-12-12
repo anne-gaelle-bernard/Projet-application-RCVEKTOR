@@ -2,53 +2,87 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Account, Auth } from './lib/auth';
+import { onAuthStateChanged, updateProfile, User } from 'firebase/auth';
+import { auth } from './lib/firebase';
+import { Auth } from './lib/auth';
 import { Lang, LangContext, loadLang, saveLang } from './lib/i18n';
+import { loadProfile, Profile, saveProfile } from './lib/profile';
+import { Prefs } from './lib/storage';
 import { ToastHost } from './components/Toast';
 import { C } from './theme';
 import { IntroScreen } from './screens/IntroScreen';
 import { ForgotPasswordScreen, LoginScreen, SignupScreen, VerifyEmailScreen } from './screens/AuthScreens';
 import { HomeScreen, HomeTab } from './screens/HomeScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
 
-type Screen = 'intro' | 'login' | 'signup' | 'forgot' | 'verify' | 'home';
+type Screen = 'intro' | 'login' | 'signup' | 'forgot' | 'verify' | 'home' | 'profile';
 
 export default function App() {
   const [ready, setReady] = useState(false);
   const [lang, setLangState] = useState<Lang>('FR');
-  const [account, setAccount] = useState<Account | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [verified, setVerified] = useState(false);
   const [screen, setScreen] = useState<Screen>('intro');
   const [tab, setTab] = useState<HomeTab>('home');
   const [resetEmail, setResetEmail] = useState('');
-  const persist = useRef(false); // "Se souvenir de moi"
+  const langRef = useRef<Lang>('FR');
 
-  // Language and saved account ("Se souvenir de moi")
-  useEffect(() => {
-    (async () => {
-      setLangState(await loadLang());
-      const saved = await Auth.load();
-      if (saved) {
-        persist.current = true;
-        setAccount(saved);
-        setScreen(saved.verified ? 'home' : 'verify');
-      }
-      setReady(true);
-    })();
-  }, []);
-
-  const setLang = (l: Lang) => { setLangState(l); saveLang(l); };
-
-  function signedIn(a: Account, remember: boolean) {
-    persist.current = remember;
-    setAccount(a);
-    if (remember) Auth.save(a); else Auth.clear();
-    setTab('home');
-    setScreen(a.verified ? 'home' : 'verify');
+  function setLang(l: Lang) {
+    langRef.current = l;
+    setLangState(l);
+    saveLang(l);
+    if (user) saveProfile(user.uid, { lang: l }).catch(() => {});
   }
 
-  function signOut(to: Screen) {
-    Auth.clear();
-    setAccount(null);
-    setScreen(to);
+  // Driver profile from Firestore (name, language, member since)
+  async function refreshProfile(u: User) {
+    try {
+      const p = await loadProfile(u.uid, { name: u.displayName ?? '', email: u.email ?? '', lang: langRef.current });
+      setProfile(p);
+      if (p.lang !== langRef.current) { langRef.current = p.lang; setLangState(p.lang); saveLang(p.lang); }
+    } catch {
+      // Offline or database not set up: fall back to the account's own data
+      setProfile({ name: u.displayName ?? '', email: u.email ?? '', lang: langRef.current, createdAt: null });
+    }
+  }
+
+  // Language, then the Firebase session kept on the device
+  useEffect(() => {
+    let first = true;
+    let unsub = () => {};
+    (async () => {
+      const l = await loadLang();
+      langRef.current = l;
+      setLangState(l);
+      if (!auth) { setReady(true); return; }
+      unsub = onAuthStateChanged(auth, async (u) => {
+        if (first) {
+          first = false;
+          // "Se souvenir de moi" unticked: forget the session at the next launch
+          if (u && (await Prefs.get('remember')) === '0') { await Auth.signOut(); return; }
+          if (u) {
+            setVerified(u.emailVerified);
+            setScreen(u.emailVerified ? 'home' : 'verify');
+          }
+          setReady(true);
+        }
+        setUser(u);
+        if (u) refreshProfile(u); else setProfile(null);
+      });
+    })();
+    return () => unsub();
+  }, []);
+
+  function signedIn(isVerified: boolean) {
+    setVerified(isVerified);
+    setTab('home');
+    setScreen(isVerified ? 'home' : 'verify');
+  }
+
+  async function signOut() {
+    await Auth.signOut();
+    setScreen('login');
   }
 
   // Android back button / gesture
@@ -57,7 +91,8 @@ export default function App() {
       switch (screen) {
         case 'login': case 'signup': setScreen('intro'); return true;
         case 'forgot': setScreen('login'); return true;
-        case 'verify': signOut('login'); return true;
+        case 'verify': signOut(); return true;
+        case 'profile': setScreen('home'); return true;
         case 'home': if (tab !== 'home') { setTab('home'); return true; } return false;
         default: return false;
       }
@@ -86,24 +121,32 @@ export default function App() {
                     />
                   )}
                   {screen === 'signup' && (
-                    <SignupScreen onBack={() => setScreen('intro')} onLogin={() => setScreen('login')} onSuccess={(a) => signedIn(a, true)} />
+                    <SignupScreen onBack={() => setScreen('intro')} onLogin={() => setScreen('login')} onSuccess={() => signedIn(false)} />
                   )}
                   {screen === 'forgot' && <ForgotPasswordScreen initialEmail={resetEmail} onBack={() => setScreen('login')} />}
-                  {screen === 'verify' && account && (
-                    <VerifyEmailScreen
-                      account={account}
-                      onVerified={(a) => signedIn(a, persist.current)}
-                      onUpdate={(a) => { setAccount(a); if (persist.current) Auth.save(a); }}
-                      onOtherAccount={() => signOut('login')}
-                    />
+                  {screen === 'verify' && (
+                    <VerifyEmailScreen email={user?.email ?? ''} onVerified={() => signedIn(true)} onOtherAccount={signOut} />
                   )}
                   {screen === 'home' && (
                     <HomeScreen
-                      userName={account?.name ?? null}
+                      userName={user ? (profile?.name || user.displayName || '') : null}
                       onLogin={() => setScreen('login')}
-                      onLogout={() => signOut('login')}
+                      onProfile={() => setScreen('profile')}
                       tab={tab}
                       onTab={setTab}
+                    />
+                  )}
+                  {screen === 'profile' && user && profile && (
+                    <ProfileScreen
+                      profile={profile}
+                      verified={verified}
+                      onBack={() => setScreen('home')}
+                      onSaveName={async (name) => {
+                        await saveProfile(user.uid, { name });
+                        await updateProfile(user, { displayName: name });
+                        setProfile({ ...profile, name });
+                      }}
+                      onLogout={signOut}
                     />
                   )}
                 </View>

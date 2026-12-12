@@ -114,7 +114,7 @@ export function FooterLink(p: { prefix: string; link: string; onPress: () => voi
   );
 }
 
-function BackHeader({ onBack }: { onBack: () => void }) {
+export function BackHeader({ onBack }: { onBack: () => void }) {
   const { t } = useLang();
   return (
     <View style={[s.row, { paddingTop: 12, paddingBottom: 20 }]}>

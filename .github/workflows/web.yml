@@ -16,10 +16,6 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
-# Firebase Web API key, from the repository secret of the same name (see README)
-env:
-  EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
-
 jobs:
   build:
     runs-on: ubuntu-latest

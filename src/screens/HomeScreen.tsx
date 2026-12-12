@@ -18,7 +18,7 @@ const TABS: { key: Tab; icon: IconName; fr: string; en: string; es: string }[] =
 ];
 
 // ---- Nav · 01 Accueil -------------------------------------------------------
-export function HomeScreen(p: { userName: string | null; onLogin: () => void; onLogout: () => void; tab: Tab; onTab: (t: Tab) => void }) {
+export function HomeScreen(p: { userName: string | null; onLogin: () => void; onProfile: () => void; tab: Tab; onTab: (t: Tab) => void }) {
   const { t } = useLang();
   const signedIn = p.userName != null;
   return (
@@ -28,11 +28,11 @@ export function HomeScreen(p: { userName: string | null; onLogin: () => void; on
         <View style={{ flex: 1 }} />
         <LanguageSwitch />
         <Pressable
-          onPress={signedIn ? p.onLogout : p.onLogin}
+          onPress={signedIn ? p.onProfile : p.onLogin}
           style={st.roundBtn}
-          accessibilityLabel={signedIn ? t('Se déconnecter', 'Sign out', 'Cerrar sesión') : t('Se connecter', 'Sign in', 'Iniciar sesión')}
+          accessibilityLabel={signedIn ? t('Mon compte', 'My account', 'Mi cuenta') : t('Se connecter', 'Sign in', 'Iniciar sesión')}
         >
-          <MaterialIcons name={signedIn ? 'logout' : 'login'} size={18} color={C.textSecondary} />
+          <MaterialIcons name={signedIn ? 'person' : 'login'} size={18} color={C.textSecondary} />
         </Pressable>
       </View>
       <View style={{ flex: 1 }}>{p.tab === 'home' ? <HomeFeed userName={p.userName} /> : <ComingSoon tab={p.tab} />}</View>

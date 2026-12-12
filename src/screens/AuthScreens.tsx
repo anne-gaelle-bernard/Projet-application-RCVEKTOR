@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Account, Auth, AuthError, authMessage, isEmail } from '../lib/auth';
+import { FirebaseError } from 'firebase/app';
+import { Auth, authMessage, isEmail } from '../lib/auth';
 import {
   AuthScaffold, Checkbox, FieldLabel, FooterLink, Gap, InfoText, InputField, PasswordField,
   PrimaryButton, SecondaryButton, SimpleScaffold, s,
@@ -14,7 +15,7 @@ export function LoginScreen(p: {
   onBack: () => void;
   onSignup: () => void;
   onForgot: (email: string) => void;
-  onSuccess: (a: Account, remember: boolean) => void;
+  onSuccess: (verified: boolean) => void;
 }) {
   const { t, lang } = useLang();
   const toast = useToast();
@@ -28,7 +29,8 @@ export function LoginScreen(p: {
     if (!password) return toast(t('Saisissez votre mot de passe', 'Enter your password', 'Introduce tu contraseña'));
     setBusy(true);
     try {
-      p.onSuccess(await Auth.signIn(email.trim(), password, lang), remember);
+      const user = await Auth.signIn(email.trim(), password, remember);
+      p.onSuccess(user.emailVerified);
     } catch (e) {
       toast(authMessage(e, lang));
     } finally {
@@ -69,7 +71,7 @@ export function LoginScreen(p: {
 }
 
 // ---- Inscription ------------------------------------------------------------
-export function SignupScreen(p: { onBack: () => void; onLogin: () => void; onSuccess: (a: Account) => void }) {
+export function SignupScreen(p: { onBack: () => void; onLogin: () => void; onSuccess: () => void }) {
   const { t, lang } = useLang();
   const toast = useToast();
   const [name, setName] = useState('');
@@ -90,7 +92,8 @@ export function SignupScreen(p: { onBack: () => void; onLogin: () => void; onSuc
     if (msg) return toast(msg);
     setBusy(true);
     try {
-      p.onSuccess(await Auth.signUp(name.trim(), email.trim(), pass, lang));
+      await Auth.signUp(name.trim(), email.trim(), pass, lang);
+      p.onSuccess();
     } catch (e) {
       toast(authMessage(e, lang));
     } finally {
@@ -150,7 +153,7 @@ export function ForgotPasswordScreen(p: { initialEmail: string; onBack: () => vo
       setSentTo(email.trim());
     } catch (e) {
       // Don't reveal whether an address has an account
-      if (e instanceof AuthError && e.code === 'EMAIL_NOT_FOUND') setSentTo(email.trim());
+      if (e instanceof FirebaseError && e.code === 'auth/user-not-found') setSentTo(email.trim());
       else toast(authMessage(e, lang));
     } finally {
       setBusy(false);
@@ -191,12 +194,7 @@ export function ForgotPasswordScreen(p: { initialEmail: string; onBack: () => vo
 }
 
 // ---- Validation de l'e-mail -------------------------------------------------
-export function VerifyEmailScreen(p: {
-  account: Account;
-  onVerified: (a: Account) => void;
-  onUpdate: (a: Account) => void;
-  onOtherAccount: () => void;
-}) {
+export function VerifyEmailScreen(p: { email: string; onVerified: () => void; onOtherAccount: () => void }) {
   const { t, lang } = useLang();
   const toast = useToast();
   const [checking, setChecking] = useState(false);
@@ -205,9 +203,7 @@ export function VerifyEmailScreen(p: {
   async function check() {
     setChecking(true);
     try {
-      const fresh = await Auth.renew(p.account, lang);
-      p.onUpdate(fresh);
-      if (fresh.verified) p.onVerified(fresh);
+      if (await Auth.isVerified()) p.onVerified();
       else toast(t('E-mail pas encore validé', 'Email not confirmed yet', 'Correo aún no confirmado'));
     } catch (e) {
       toast(authMessage(e, lang));
@@ -220,10 +216,8 @@ export function VerifyEmailScreen(p: {
     if (resending) return;
     setResending(true);
     try {
-      const fresh = await Auth.renew(p.account, lang);
-      p.onUpdate(fresh);
-      if (fresh.verified) return p.onVerified(fresh);
-      await Auth.sendVerification(fresh.idToken, lang);
+      if (await Auth.isVerified()) return p.onVerified();
+      await Auth.resendVerification(lang);
       toast(t('E-mail renvoyé', 'Email sent again', 'Correo reenviado'));
     } catch (e) {
       toast(authMessage(e, lang));
@@ -236,7 +230,7 @@ export function VerifyEmailScreen(p: {
     <SimpleScaffold onBack={p.onOtherAccount} icon="mark-email-unread" title={t('Validez votre e-mail', 'Confirm your email', 'Confirma tu correo')}>
       <InfoText
         before={t('Nous avons envoyé un lien de validation à ', 'We sent a confirmation link to ', 'Hemos enviado un enlace de confirmación a ')}
-        email={p.account.email}
+        email={p.email}
         after={t('. Ouvrez-le pour activer votre compte, puis revenez ici.', '. Open it to activate your account, then come back here.', '. Ábrelo para activar tu cuenta y vuelve aquí.')}
       />
       <Gap h={8} />

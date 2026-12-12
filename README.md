@@ -37,13 +37,17 @@ Avec un identifiant Apple gratuit, l'application expire au bout de **7 jours** :
 
 Le build GitHub lance aussi l'application dans un simulateur iPhone et publie des captures d'écran avec la version. Pour l'utiliser vous-même : créez un compte gratuit sur **[appetize.io](https://appetize.io)** puis envoyez-y **RCVEKTOR-simulator.zip**.
 
-## Comptes (Firebase)
+## Comptes et base de données (Firebase)
 
-Les comptes utilisent **Firebase Authentication** (gratuit). Il faut la clé API Web du projet Firebase :
+Les comptes utilisent **Firebase Authentication**. Les informations du compte (nom du pilote, langue, date d'inscription) sont enregistrées dans **Cloud Firestore**, dans un document `users/{uid}` par pilote. Tout est gratuit (formule Spark).
 
-1. [console.firebase.google.com](https://console.firebase.google.com) → créez le projet → **Authentication → Sign-in method → Adresse e-mail/Mot de passe** : activez.
-2. **Paramètres du projet → Général** : copiez la **Clé API Web** (`AIza...`).
-3. Sur GitHub : **Settings → Secrets and variables → Actions → New repository secret**, nom `EXPO_PUBLIC_FIREBASE_API_KEY`, valeur : la clé. En local, mettez `EXPO_PUBLIC_FIREBASE_API_KEY=AIza...` dans un fichier `.env`.
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Ajouter un projet** (`RCVEKTOR`).
+2. **Authentication → Commencer → Sign-in method → Adresse e-mail/Mot de passe** : activez.
+3. **Firestore Database → Créer une base de données** → mode **production**, emplacement `eur3 (europe-west)`.
+4. **Firestore Database → Règles** : collez le contenu de [`firestore.rules`](firestore.rules) puis **Publier** (chaque pilote ne peut lire et modifier que son propre profil).
+5. **Paramètres du projet → Général → Vos applications → `</>` (Web)** : enregistrez une app, puis copiez les valeurs de `firebaseConfig` dans [`src/lib/firebaseConfig.ts`](src/lib/firebaseConfig.ts).
+
+Ces valeurs ne sont pas secrètes : ce sont les règles de `firestore.rules` qui protègent les données.
 
 ## Développer
 
@@ -70,14 +74,20 @@ src/
     IntroScreen.tsx       écran d'accueil (logo animé)
     AuthScreens.tsx       connexion, inscription, mot de passe oublié, validation de l'e-mail
     HomeScreen.tsx        page d'accueil, cartes, statistiques, barre d'onglets
+    ProfileScreen.tsx     mon compte : infos du compte, nom du pilote, langue, mot de passe
   components/
     ui.tsx                boutons, champs, mises en page communes
     LanguageSwitch.tsx    sélecteur FR / EN / ES
     Toast.tsx             messages en bas de l'écran
   lib/
-    auth.ts               comptes Firebase (inscription, connexion, e-mails)
+    firebase.ts           connexion à Firebase (web) ; firebase.native.ts pour iPhone et Android
+    firebaseConfig.ts     identifiants du projet Firebase
+    auth.ts               comptes (inscription, connexion, e-mails)
+    profile.ts            profil du pilote dans Firestore
     i18n.ts               langues
     storage.ts            réglages enregistrés sur l'appareil
+  types/                  déclarations TypeScript complémentaires
+firestore.rules           règles de sécurité de la base de données
 .github/workflows/
   android.yml             construit l'APK Android
   ios.yml                 construit l'app iPhone et la lance dans le simulateur
