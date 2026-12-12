@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "RCVEKTOR",
+    "slug": "rcvektor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rcvektor.app"
+    },
+    "android": {
+      "package": "com.rcvektor.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0A0B",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "RCVEKTOR",
+      "shortName": "RCVEKTOR",
+      "themeColor": "#0A0A0B",
+      "backgroundColor": "#0A0A0B"
+    },
+    "plugins": [
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0B"
+        }
+      ],
+      "expo-font"
+    ],
+    "scheme": "rcvektor",
+    "backgroundColor": "#0A0A0B"
+  }
+}

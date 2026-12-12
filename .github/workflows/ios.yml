@@ -1,10 +1,10 @@
-# Builds the iPhone app on a macOS runner and publishes RCVEKTOR-iphone.ipa
-# on the "iphone-latest" release (unsigned: install it with Sideloadly, see README).
+# Builds the iPhone app (React Native / Expo) on a macOS runner and publishes
+# RCVEKTOR-iphone.ipa on the "iphone-latest" release (unsigned: install it with Sideloadly, see README).
 name: iPhone build
 
 on:
   push:
-    branches: [main]
+    branches: [main, react-native]
   workflow_dispatch:
 
 permissions:
@@ -12,53 +12,28 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-node@v5
         with:
-          distribution: temurin
-          java-version: "17"
+          node-version: 22
+          cache: npm
 
-      - name: Android SDK (Gradle needs it to configure the shared module)
-        run: |
-          if [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME/platforms" ]; then
-            echo "Using preinstalled SDK at $ANDROID_HOME"
-          else
-            export ANDROID_HOME="$HOME/android-sdk"
-            mkdir -p "$ANDROID_HOME/cmdline-tools"
-            curl -sSLo /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-mac-11076708_latest.zip
-            unzip -q /tmp/clt.zip -d "$ANDROID_HOME/cmdline-tools"
-            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
-            echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          fi
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-
-      - name: Cache Gradle and Kotlin/Native
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.konan
-          key: ${{ runner.os }}-kmp-${{ hashFiles('**/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties') }}
+      - name: Install JavaScript dependencies
+        run: npm ci
 
       - name: Show Xcode version
         run: xcodebuild -version
 
-      - name: Generate Xcode project
-        run: |
-          brew install xcodegen
-          cd iosApp && xcodegen generate
+      - name: Generate the iOS project (Expo prebuild + CocoaPods)
+        run: npx expo prebuild -p ios --clean
 
       - name: Build iPhone app (unsigned)
         run: |
-          chmod +x gradlew
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release \
+          xcodebuild -workspace ios/RCVEKTOR.xcworkspace -scheme RCVEKTOR -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 
@@ -73,11 +48,42 @@ jobs:
           name: RCVEKTOR-iphone
           path: RCVEKTOR-iphone.ipa
 
-      - name: Publish download link
+      # ---- iPhone simulator: build, run, screenshots ----
+      - name: Build for the iPhone simulator
+        run: |
+          xcodebuild -workspace ios/RCVEKTOR.xcworkspace -scheme RCVEKTOR -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO build
+          cd build/sim/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/RCVEKTOR-simulator.zip" RCVEKTOR.app
+
+      - name: Run in the iPhone simulator and take screenshots
+        run: |
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name']))")
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$DEVICE" build/sim/Build/Products/Release-iphonesimulator/RCVEKTOR.app
+          xcrun simctl launch "$DEVICE" com.rcvektor.app
+          mkdir -p screenshots
+          sleep 20
+          xcrun simctl io "$DEVICE" screenshot screenshots/iphone-intro.png
+          # Second launch with French forced off, to check another language
+          xcrun simctl terminate "$DEVICE" com.rcvektor.app
+          xcrun simctl launch "$DEVICE" com.rcvektor.app -AppleLanguages "(en)"
+          sleep 12
+          xcrun simctl io "$DEVICE" screenshot screenshots/iphone-intro-en.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-simulator-screenshots
+          path: screenshots
+
+      - name: Publish download links
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete iphone-latest --yes --cleanup-tag || true
-          gh release create iphone-latest RCVEKTOR-iphone.ipa --prerelease --target "$GITHUB_SHA" \
+          gh release create iphone-latest RCVEKTOR-iphone.ipa RCVEKTOR-simulator.zip screenshots/*.png \
+            --prerelease --target "$GITHUB_SHA" \
             --title "RCVEKTOR iPhone (dernière version)" \
-            --notes "Application iPhone non signée, construite depuis $GITHUB_SHA. Installation avec Sideloadly : voir le README."
+            --notes "Construite depuis $GITHUB_SHA. RCVEKTOR-iphone.ipa : iPhone réel, installation avec Sideloadly. RCVEKTOR-simulator.zip : simulateur iPhone (appetize.io). Captures d'écran prises dans le simulateur iPhone."
