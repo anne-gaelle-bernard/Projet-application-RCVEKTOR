@@ -74,9 +74,11 @@ src/
     IntroScreen.tsx       écran d'accueil (logo animé)
     AuthScreens.tsx       connexion, inscription, mot de passe oublié, validation de l'e-mail
     HomeScreen.tsx        page d'accueil, cartes, statistiques, barre d'onglets
+    GarageScreen.tsx      onglet Garage : ma voiture, plein écran, PDF, setup, pièces
     ProfileScreen.tsx     mon compte : infos du compte, nom du pilote, langue, mot de passe
   components/
     ui.tsx                boutons, champs, mises en page communes
+    cards.tsx             cartes, photo de la voiture, petits boutons (accueil + garage)
     LanguageSwitch.tsx    sélecteur FR / EN / ES
     Toast.tsx             messages en bas de l'écran
   lib/

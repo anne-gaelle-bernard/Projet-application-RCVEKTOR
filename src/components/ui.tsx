@@ -77,7 +77,7 @@ export function Checkbox({ checked }: { checked: boolean }) {
   );
 }
 
-export function PrimaryButton(p: { label: string; onPress: () => void; loading?: boolean; icon?: IconName; height?: number }) {
+export function PrimaryButton(p: { label: string; onPress: () => void; loading?: boolean; icon?: IconName; iconRight?: boolean; height?: number }) {
   const h = p.height ?? 50;
   return (
     <Pressable onPress={p.onPress} disabled={p.loading} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
@@ -86,8 +86,9 @@ export function PrimaryButton(p: { label: string; onPress: () => void; loading?:
           <ActivityIndicator color={C.onAccent} />
         ) : (
           <View style={s.row}>
-            {p.icon && <MaterialIcons name={p.icon} size={18} color={C.onAccent} style={{ marginRight: 6 }} />}
+            {p.icon && !p.iconRight && <MaterialIcons name={p.icon} size={18} color={C.onAccent} style={{ marginRight: 6 }} />}
             <Text style={s.primaryText}>{p.label}</Text>
+            {p.icon && p.iconRight && <MaterialIcons name={p.icon} size={18} color={C.onAccent} style={{ marginLeft: 6 }} />}
           </View>
         )}
       </LinearGradient>
