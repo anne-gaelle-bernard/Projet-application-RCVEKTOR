@@ -80,6 +80,7 @@ src/
   components/
     ui.tsx                boutons, champs, mises en page communes
     cards.tsx             cartes, photo de la voiture, petits boutons (accueil + garage)
+    SetupDrawings.tsx     dessins techniques de la fiche de réglages (vue de côté, suspension avant, vue de dessus)
     LanguageSwitch.tsx    sélecteur FR / EN / ES
     Toast.tsx             messages en bas de l'écran
   lib/

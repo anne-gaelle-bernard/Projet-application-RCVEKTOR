@@ -9,6 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
+import { FrontSuspensionDrawing, SideViewDrawing, TopViewDrawing } from '../components/SetupDrawings';
 import { useToast } from '../components/Toast';
 import { Lang, pick, useLang } from '../lib/i18n';
 import { loadSetup, saveSetup, SetupValues } from '../lib/setupSheet';
@@ -415,6 +416,7 @@ function RightColumn({ wide }: { wide: boolean }) {
     <View style={wide ? { flex: 1 } : undefined}>
       {/* Side view */}
       <Panel>
+        <SideViewDrawing />
         <View style={[p.row, { gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
           <CheckPanel k="servoArm" style={{ minWidth: 130, flex: 1 }} />
           <View style={{ flex: 1, minWidth: 130, gap: 6 }}>
@@ -452,6 +454,7 @@ function RightColumn({ wide }: { wide: boolean }) {
 
       {/* Front suspension + ride height */}
       <Panel>
+        <FrontSuspensionDrawing />
         <View style={[p.row, { gap: 6, alignItems: 'flex-end' }]}>
           <Box k="shim1" /><Box k="shim2" /><Box k="upperArmShim" />
         </View>
@@ -505,6 +508,7 @@ function RightColumn({ wide }: { wide: boolean }) {
 
       {/* Top view */}
       <Panel>
+        <TopViewDrawing />
         <View style={[p.row, { gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
           <View style={{ flex: 1, minWidth: 90 }}><Box k="toeOut" label={t('Pincement ouv.', 'Toe out', 'Converg. ap.')} /></View>
           <CheckPanel k="chassis" style={{ flex: 2, minWidth: 170 }} />
