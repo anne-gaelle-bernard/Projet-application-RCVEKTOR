@@ -1,0 +1,1 @@
+{"name": "Publish update", "on": {"push": {"branches": ["main"]}}, "jobs": {"update": {"type": "update", "params": {"branch": "main"}}}}
