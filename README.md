@@ -75,6 +75,7 @@ src/
     AuthScreens.tsx       connexion, inscription, mot de passe oublié, validation de l'e-mail
     HomeScreen.tsx        page d'accueil, cartes, statistiques, barre d'onglets
     GarageScreen.tsx      onglet Garage : ma voiture, plein écran, PDF, setup, pièces
+    SetupSheetScreen.tsx  fiche de réglages à remplir (course, piste, amortos, pneus, diff, châssis…)
     ProfileScreen.tsx     mon compte : infos du compte, nom du pilote, langue, mot de passe
   components/
     ui.tsx                boutons, champs, mises en page communes
@@ -86,6 +87,7 @@ src/
     firebaseConfig.ts     identifiants du projet Firebase
     auth.ts               comptes (inscription, connexion, e-mails)
     profile.ts            profil du pilote dans Firestore
+    setupSheet.ts         enregistre la fiche de réglages (téléphone + compte Firestore)
     i18n.ts               langues
     storage.ts            réglages enregistrés sur l'appareil
   types/                  déclarations TypeScript complémentaires
