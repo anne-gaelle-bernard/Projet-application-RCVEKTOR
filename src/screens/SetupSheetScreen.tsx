@@ -92,7 +92,7 @@ const F: Record<string, Def> = {
   lowerArmShim: { l: ['Cale bras inf.', 'Lower arm shim', 'Supl. brazo inf.'], unit: 'mm' },
   sideSpring: { l: ['Ressort latéral', 'Side spring', 'Muelle lateral'] },
   wingShim: { l: ['Cale aileron', 'Wing shim', 'Supl. alerón'], unit: 'mm' },
-  rideHeightPos: { l: ['Garde au sol', 'Ride height', 'Altura'], opts: n('1', '2', '3', '4', '5', '6', '7', '8', '9', '10') },
+  rideHeightPos: { l: ['Garde au sol', 'Ride height', 'Altura'], opts: n('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11') },
   caster: { l: ['Chasse', 'Caster', 'Avance'], opts: [['3', '3°'], ['6', '6°'], ['9', '9°'], ['12', '12°']] },
   camber: { l: ['Carrossage', 'Camber', 'Caída'], opts: [['1.0', '1.0°'], ['1.5', '1.5°'], ['2.0', '2.0°'], ['2.5', '2.5°']] },
   toeOut: { l: ['Pincement (ouv.)', 'Toe out', 'Convergencia (ap.)'], unit: 'deg' },
@@ -101,7 +101,7 @@ const F: Record<string, Def> = {
   battery: { l: ['Position batterie', 'Battery position', 'Posición batería'], opts: [['inline', ['En ligne', 'Inline', 'En línea']], ['cross', ['En travers', 'Cross chassis', 'Transversal']]] },
   rearWing: { l: ['Aileron arrière', 'Rear wing', 'Alerón trasero'], opts: [['standard', 'Standard']] },
   armBrace: { l: ['Renfort de bras', 'Arm brace', 'Refuerzo de brazo'], opts: YES_NO },
-  ackermann: { l: ['Position Ackermann', 'Ackermann position', 'Posición Ackermann'], opts: n('1', '2', '3') },
+  ackermann: { l: ['Position Ackermann', 'Ackermann position', 'Posición Ackermann'], opts: n('1', '2') },
   frontSpoiler: { l: ['Becquet avant', 'Front spoiler', 'Alerón delantero'], opts: [['low', ['Faible appui', 'Low downforce', 'Baja carga']], ['high', ['Fort appui', 'High downforce', 'Alta carga']]] },
   steeringAngle: { l: ['Angle de braquage', 'Steering angle', 'Ángulo de giro'], unit: '°' },
   frontWidthShim: { l: ['Cale largeur AV', 'Front width shim', 'Supl. ancho del.'], unit: 'mm' },
@@ -136,8 +136,8 @@ const INK = '#141414';
 const CELL = '#D9D9D9';
 const FAINT = '#8A8A8A';
 
-type Ctx = { v: SetupValues; set: (k: string, val: string) => void; lang: Lang };
-const SheetCtx = createContext<Ctx>({ v: {}, set: () => {}, lang: 'FR' });
+type Ctx = { v: SetupValues; set: (k: string, val: string) => void; lang: Lang; edit: (k: string) => void };
+const SheetCtx = createContext<Ctx>({ v: {}, set: () => {}, lang: 'FR', edit: () => {} });
 function useSheet() {
   const c = useContext(SheetCtx);
   const t = (fr: string, en: string, es: string) => pick(c.lang, fr, en, es);
@@ -215,23 +215,6 @@ function Opt({ k, opt, label, before, vertical }: { k: string; opt: string; labe
   );
 }
 
-/** Small titled box holding check boxes, like "SERVO ARM  floating □  standard □". */
-function CheckPanel({ k, title, style }: { k: string; title?: string; style?: object }) {
-  const { label } = useSheet();
-  return (
-    <View style={[p.mini, style]}>
-      <View style={p.cellTop}><Text style={p.cellText}>{(title ?? label(k)).toUpperCase()}</Text></View>
-      <View style={{ padding: 6, paddingBottom: 0 }}>
-        {F[k].opts!.map(([o]) => (
-          <View key={o} style={[p.row, { justifyContent: 'space-between' }]}>
-            <Opt k={k} opt={o} />
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 // Piston marker (3 or 4 holes), as printed next to the piston boxes.
 const Dot = ({ x, y, r = 3 }: { x: number; y: number; r?: number }) => (
   <View style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: INK }} />
@@ -246,27 +229,94 @@ function PistonMarker({ holes }: { holes: number }) {
     </View>
   );
 }
-function FrontRear() {
-  const { t } = useSheet();
-  return (
-    <View style={[p.row, { justifyContent: 'space-between', marginTop: 6 }]}>
-      <Text style={p.optText}>{t('AVANT', 'FRONT', 'DELANTE')}</Text>
-      <Text style={p.optText}>{t('ARRIÈRE', 'REAR', 'DETRÁS')}</Text>
-    </View>
-  );
-}
-
-// Technical drawings of the paper sheet (straightened scans of the photo), shown above their fields.
-const DRAWINGS = {
-  side: { src: require('../../assets/setup/setup-side.png'), ratio: 1200 / 578 },
-  front: { src: require('../../assets/setup/setup-front.png'), ratio: 1200 / 628 },
-  caster: { src: require('../../assets/setup/setup-caster.png'), ratio: 1200 / 394 },
-  top: { src: require('../../assets/setup/setup-top.png'), ratio: 1200 / 878 },
+// Technical drawings of the paper sheet (straightened scans of the photo). Every printed box
+// is a tap zone: [field, option or null for a value, x1, y1, x2, y2] in image pixels.
+type Spot = [k: string, opt: string | null, x1: number, y1: number, x2: number, y2: number];
+type DrawingDef = { src: ImageSourcePropType; w: number; h: number; spots: Spot[] };
+const DRAWINGS: Record<'side' | 'front' | 'caster' | 'top', DrawingDef> = {
+  side: {
+    src: require('../../assets/setup/setup-side.png'), w: 1200, h: 578,
+    spots: [
+      ['servoArm', 'floating', 165, 58, 195, 88], ['servoArm', 'standard', 165, 100, 195, 132],
+      ['servoLinkShim', null, 310, 55, 470, 100], ['sideShimF', null, 528, 62, 610, 100],
+      ['shockLength', null, 805, 64, 885, 100], ['shockPreload', null, 805, 104, 885, 140],
+      ['sideShimR', null, 946, 62, 1030, 98],
+      ['servoMount', 'floating', 465, 165, 500, 198], ['servoMount', 'standard', 465, 205, 500, 238],
+      ['bumpSteerShim', null, 14, 208, 170, 252],
+      ['wingPosSide', '1', 1128, 153, 1158, 183], ['wingPosSide', '2', 1145, 176, 1175, 206], ['wingPosSide', '3', 1157, 197, 1187, 227],
+      ['droopF', null, 100, 480, 158, 524], ['rideHeightF', null, 172, 478, 232, 522], ['rideHeightMid', null, 645, 476, 715, 520],
+      ['droopR', null, 825, 476, 880, 520], ['rideHeightR', null, 1088, 478, 1145, 522],
+    ],
+  },
+  front: {
+    src: require('../../assets/setup/setup-front.png'), w: 1200, h: 628,
+    spots: [
+      ['shim1', null, 225, 108, 305, 150], ['shim2', null, 225, 208, 305, 245], ['upperArmShim', null, 387, 110, 540, 150],
+      ['shim3', null, 30, 310, 110, 352], ['lube', null, 27, 420, 110, 462], ['shim4', null, 24, 522, 105, 565],
+      ['frontSpring', null, 232, 528, 348, 566], ['lowerArmShim', null, 370, 522, 530, 562],
+      ['sideSpring', null, 607, 515, 758, 558], ['wingShim', null, 1050, 512, 1160, 552],
+      ...Array.from({ length: 11 }, (_, i): Spot => ['rideHeightPos', String(i + 1), 622 + 51.5 * i, 162, 655 + 51.5 * i, 195]),
+    ],
+  },
+  caster: {
+    src: require('../../assets/setup/setup-caster.png'), w: 1200, h: 394,
+    spots: [
+      ['caster', '3', 37, 212, 67, 242], ['caster', '6', 110, 212, 140, 242], ['caster', '9', 178, 215, 208, 245], ['caster', '12', 250, 212, 280, 242],
+      ['camber', '1.0', 882, 245, 915, 278], ['camber', '1.5', 955, 245, 987, 278], ['camber', '2.0', 1027, 243, 1060, 276], ['camber', '2.5', 1100, 243, 1132, 276],
+    ],
+  },
+  top: {
+    src: require('../../assets/setup/setup-top.png'), w: 1200, h: 878,
+    spots: [
+      ['toeOut', null, 95, 48, 190, 85],
+      ['chassis', 'gr25', 558, 58, 590, 90], ['chassis', 'gr20', 558, 97, 590, 130], ['chassis', 'alu', 558, 137, 590, 168], ['chassis', 'aluflex', 558, 176, 590, 208],
+      ['podLink', 'outer', 640, 92, 670, 122], ['podLink', 'inner', 640, 136, 670, 166],
+      ['battery', 'inline', 930, 64, 962, 96], ['battery', 'cross', 930, 104, 962, 138],
+      ['rearWing', 'standard', 1105, 64, 1138, 94],
+      ['armBrace', 'yes', 172, 360, 202, 390], ['armBrace', 'no', 205, 360, 235, 390],
+      ['ackermann', '1', 318, 380, 342, 404], ['ackermann', '2', 342, 380, 366, 404],
+      ['frontSpoiler', 'low', 182, 626, 212, 660], ['frontSpoiler', 'high', 182, 672, 212, 706],
+      ['steeringAngle', null, 238, 625, 412, 668], ['frontWidthShim', null, 435, 628, 620, 672], ['rearWidthShim', null, 670, 635, 845, 680],
+      ...Array.from({ length: 8 }, (_, i): Spot => ['rearWingPos', String(i + 1), 1035, 602 + i * 24.3, 1082, 626 + i * 24.3]),
+    ],
+  },
 };
-function Drawing({ d }: { d: { src: ImageSourcePropType; ratio: number } }) {
+const ROUND = new Set(['wingPosSide', 'rearWingPos', 'ackermann']);
+
+/** The scanned drawing with its printed boxes turned into fields. */
+function Drawing({ d }: { d: DrawingDef }) {
+  const { v, set, edit } = useSheet();
+  const [scale, setScale] = useState(0);
+  const pct = (a: number, total: number) => `${(a / total) * 100}%` as const;
   return (
-    <View style={{ width: '100%', aspectRatio: d.ratio, marginBottom: 8, borderWidth: 1, borderColor: INK, backgroundColor: '#fff', overflow: 'hidden' }}>
-      <Image source={d.src} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+    <View
+      onLayout={(e) => setScale(e.nativeEvent.layout.width / d.w)}
+      style={{ width: '100%', aspectRatio: d.w / d.h, marginBottom: 10, borderWidth: 1, borderColor: INK, backgroundColor: '#fff', overflow: 'hidden' }}
+    >
+      <Image source={d.src} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
+      {d.spots.map(([k, opt, x1, y1, x2, y2]) => {
+        const box = { position: 'absolute' as const, left: pct(x1, d.w), top: pct(y1, d.h), width: pct(x2 - x1, d.w), height: pct(y2 - y1, d.h) };
+        if (opt !== null) {
+          const on = v[k] === opt;
+          const size = Math.min(x2 - x1, y2 - y1) * scale;
+          return (
+            <Pressable key={k + opt} onPress={() => set(k, on ? '' : opt)} hitSlop={6} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+              style={[box, { alignItems: 'center', justifyContent: 'center' }, ROUND.has(k) ? { borderRadius: 999 } : null, on ? { backgroundColor: C.accent, borderRadius: ROUND.has(k) ? 999 : 3 } : { backgroundColor: 'rgba(227,6,19,0.10)' }]}>
+              {on && <MaterialIcons name="check" size={Math.max(8, size * 0.85)} color="#fff" />}
+            </Pressable>
+          );
+        }
+        const val = v[k] ?? '';
+        return (
+          <Pressable key={k} onPress={() => edit(k)} style={[box, { justifyContent: 'center', paddingHorizontal: 3 * scale + 1 }, !val && { backgroundColor: 'rgba(227,6,19,0.10)' }]}>
+            {!!val && (
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: C.accentDeep, fontWeight: '800', fontSize: Math.max(8, Math.min((y2 - y1) * scale * 0.62, 18)) }}>
+                {val}
+              </Text>
+            )}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -409,132 +459,53 @@ function TreatBox({ k, label }: { k: string; label: string }) {
 }
 
 function RightColumn({ wide }: { wide: boolean }) {
-  const { t, label } = useSheet();
-  const optLabel = (k: string, l: Label) => (typeof l === 'string' ? l : label(k));
+  const { t } = useSheet();
   return (
     <View style={wide ? { flex: 1 } : undefined}>
-      {/* Side view */}
-      <Panel>
-        <Drawing d={DRAWINGS.side} />
-        <View style={[p.row, { gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
-          <CheckPanel k="servoArm" style={{ minWidth: 130, flex: 1 }} />
-          <View style={{ flex: 1, minWidth: 130, gap: 6 }}>
-            <Box k="servoLinkShim" />
-            <CheckPanel k="servoMount" />
-          </View>
-        </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, alignItems: 'flex-end' }]}>
-          <Box k="bumpSteerShim" /><Box k="sideShimF" /><Box k="sideShimR" />
-        </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, alignItems: 'flex-end' }]}>
-          <View style={{ flex: 2 }}>
-            <View style={[p.cellTop, { backgroundColor: INK }]}><Text style={[p.cellText, { color: '#fff' }]}>{t('AMORTISSEUR', 'SHOCK ABSORBER', 'AMORTIGUADOR')}</Text></View>
-            <View style={[p.row, { gap: 6, alignItems: 'flex-end' }]}>
-              <Box k="shockLength" label={t('Longueur', 'Shock length', 'Longitud')} />
-              <Box k="shockPreload" label={t('Précharge', 'Shock preload', 'Precarga')} />
-            </View>
-          </View>
-          <View style={[p.mini, { flex: 1 }]}>
-            <View style={p.cellTop}><Text style={p.cellText}>{t('POS. AILERON', 'WING POSITION', 'POS. ALERÓN')}</Text></View>
-            <View style={[p.row, { justifyContent: 'space-around', paddingTop: 4 }]}>
-              {F.wingPosSide.opts!.map(([o]) => <Opt key={o} k="wingPosSide" opt={o} vertical />)}
-            </View>
-          </View>
-        </View>
-        <View style={[p.row, { gap: 4, marginTop: 6, alignItems: 'flex-end' }]}>
-          <Box k="droopF" label={t('Débatt.', 'Droop', 'Caída')} />
-          <Box k="rideHeightF" label={t('G. sol AV', 'Front ride height', 'Altura del.')} />
-          <Box k="rideHeightMid" label={t('G. sol milieu', 'Mid ride height', 'Altura central')} />
-          <Box k="droopR" label={t('Débatt.', 'Droop', 'Caída')} />
-          <Box k="rideHeightR" label={t('G. sol AR', 'Rear ride height', 'Altura tras.')} />
-        </View>
-        <FrontRear />
-      </Panel>
+      <Text style={[p.optText, { marginBottom: 6, fontSize: 10, color: FAINT }]}>
+        {t('Touche une case du dessin pour la remplir.', 'Tap a box on the drawing to fill it in.', 'Toca una casilla del dibujo para rellenarla.')}
+      </Text>
+      <Panel><Drawing d={DRAWINGS.side} /></Panel>
+      <Panel><Drawing d={DRAWINGS.front} /></Panel>
+      <Panel><Drawing d={DRAWINGS.caster} /></Panel>
+      <Panel><Drawing d={DRAWINGS.top} /></Panel>
+    </View>
+  );
+}
 
-      {/* Front suspension + ride height */}
-      <Panel>
-        <Drawing d={DRAWINGS.front} />
-        <View style={[p.row, { gap: 6, alignItems: 'flex-end' }]}>
-          <Box k="shim1" /><Box k="shim2" /><Box k="upperArmShim" />
+/** Small window to type the value of a box tapped on a drawing. */
+function FieldEditor({ k, value, lang, onDone }: { k: string; value: string; lang: Lang; onDone: (val: string | null) => void }) {
+  const [text, setText] = useState(value);
+  const d = F[k];
+  const t = (fr: string, en: string, es: string) => pick(lang, fr, en, es);
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 10 }]}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => onDone(null)} />
+      <View style={p.editor}>
+        <Text style={[p.cellText, { fontSize: 12, marginBottom: 8 }]}>{say(lang, d.l).toUpperCase()}</Text>
+        <View style={[p.inputBox, { minHeight: 46 }]}>
+          <TextInput
+            autoFocus
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={() => onDone(text.trim())}
+            keyboardType={d.unit && d.unit !== 'T' ? 'decimal-pad' : 'default'}
+            returnKeyType="done"
+            style={[p.input, { fontSize: 18 }]}
+          />
+          {!!d.unit && <Text style={[p.unit, { fontSize: 13 }]}>{d.unit}</Text>}
         </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, alignItems: 'flex-end' }]}>
-          <Box k="shim3" /><Box k="lube" /><Box k="shim4" />
+        <View style={[p.row, { justifyContent: 'flex-end', gap: 10, marginTop: 12 }]}>
+          {!!value && (
+            <Pressable onPress={() => onDone('')} style={[p.reset, { backgroundColor: '#fff' }]}>
+              <Text style={p.resetText}>{t('Effacer', 'Clear', 'Borrar')}</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => onDone(text.trim())} style={[p.reset, { backgroundColor: C.accent, borderColor: C.accent }]}>
+            <Text style={[p.resetText, { color: '#fff' }]}>OK</Text>
+          </Pressable>
         </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, alignItems: 'flex-end' }]}>
-          <Box k="frontSpring" /><Box k="lowerArmShim" /><Box k="sideSpring" /><Box k="wingShim" />
-        </View>
-        <View style={[p.mini, { marginTop: 8 }]}>
-          <View style={[p.cellTop, { backgroundColor: INK }]}><Text style={[p.cellText, { color: '#fff', textAlign: 'center' }]}>{t('GARDE AU SOL', 'RIDE HEIGHT', 'ALTURA')}</Text></View>
-          <View style={[p.row, { justifyContent: 'space-between', padding: 6, paddingBottom: 0 }]}>
-            {F.rideHeightPos.opts!.map(([o]) => (
-              <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <Opt k="rideHeightPos" opt={o} vertical />
-              </View>
-            ))}
-          </View>
-        </View>
-        <FrontRear />
-      </Panel>
-
-      {/* Caster + camber */}
-      <Panel style={[p.row, { gap: 8, flexWrap: 'wrap', alignItems: 'stretch' }]}>
-        <Drawing d={DRAWINGS.caster} />
-        <View style={[p.mini, { flex: 1, minWidth: 150 }]}>
-          <View style={p.cellTop}><Text style={[p.cellText, { textAlign: 'center' }]}>{t('CHASSE', 'CASTER', 'AVANCE')}</Text></View>
-          <View style={[p.row, { justifyContent: 'space-around', padding: 6, paddingBottom: 0, alignItems: 'flex-end' }]}>
-            {F.caster.opts!.map(([o, l]) => (
-              <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <Text style={p.optText}>{optLabel('caster', l)}</Text>
-                <Opt k="caster" opt={o} label={null} />
-              </View>
-            ))}
-          </View>
-        </View>
-        <View style={[p.mini, { flex: 1, minWidth: 150 }]}>
-          <View style={p.cellTop}><Text style={[p.cellText, { textAlign: 'center' }]}>{t('CARROSSAGE', 'CAMBER', 'CAÍDA')}</Text></View>
-          <View style={[p.row, { justifyContent: 'space-around', padding: 6, paddingBottom: 0, alignItems: 'flex-end' }]}>
-            {F.camber.opts!.map(([o, l]) => (
-              <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <Text style={p.optText}>{optLabel('camber', l)}</Text>
-                <Opt k="camber" opt={o} label={null} />
-              </View>
-            ))}
-          </View>
-        </View>
-      </Panel>
-
-      {/* Top view */}
-      <Panel>
-        <Drawing d={DRAWINGS.top} />
-        <View style={[p.row, { gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
-          <View style={{ flex: 1, minWidth: 90 }}><Box k="toeOut" label={t('Pincement ouv.', 'Toe out', 'Converg. ap.')} /></View>
-          <CheckPanel k="chassis" style={{ flex: 2, minWidth: 170 }} />
-        </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
-          <CheckPanel k="podLink" title={t('Biellette pod G = D', 'Pod link L = R', 'Bieleta pod I = D')} style={{ flex: 1, minWidth: 110 }} />
-          <CheckPanel k="battery" style={{ flex: 1, minWidth: 150 }} />
-          <CheckPanel k="rearWing" style={{ flex: 1, minWidth: 110 }} />
-        </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
-          <CheckPanel k="armBrace" style={{ flex: 1, minWidth: 110 }} />
-          <CheckPanel k="ackermann" style={{ flex: 1, minWidth: 110 }} />
-          <CheckPanel k="frontSpoiler" style={{ flex: 1, minWidth: 150 }} />
-        </View>
-        <View style={[p.row, { gap: 6, marginTop: 6, alignItems: 'flex-end' }]}>
-          <Box k="steeringAngle" /><Box k="frontWidthShim" /><Box k="rearWidthShim" />
-        </View>
-        <View style={[p.mini, { marginTop: 8 }]}>
-          <View style={p.cellTop}><Text style={[p.cellText, { textAlign: 'center' }]}>{t('POSITION AILERON ARRIÈRE', 'REAR WING POSITION', 'POSICIÓN ALERÓN TRASERO')}</Text></View>
-          <View style={[p.row, { justifyContent: 'space-between', padding: 6, paddingBottom: 0 }]}>
-            {F.rearWingPos.opts!.map(([o]) => (
-              <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <Opt k="rearWingPos" opt={o} vertical />
-              </View>
-            ))}
-          </View>
-        </View>
-        <FrontRear />
-      </Panel>
+      </View>
     </View>
   );
 }
@@ -549,6 +520,7 @@ export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; 
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -629,7 +601,7 @@ export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; 
         ) : (
           <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <ScrollView contentContainerStyle={{ padding: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-              <SheetCtx.Provider value={{ v: values, set, lang }}>
+              <SheetCtx.Provider value={{ v: values, set, lang, edit: setEditing }}>
                 <View style={p.page}>
                   <View style={[p.row, { justifyContent: 'space-between', marginBottom: 10, borderBottomWidth: 2, borderBottomColor: INK, paddingBottom: 6 }]}>
                     <Text style={p.title}>SET-UP SHEET</Text>
@@ -667,6 +639,9 @@ export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; 
             </View>
           </KeyboardAvoidingView>
         )}
+        {editing && values && (
+          <FieldEditor k={editing} value={values[editing] ?? ''} lang={lang} onDone={(val) => { if (val !== null) set(editing, val); setEditing(null); }} />
+        )}
       </View>
     </Modal>
   );
@@ -703,5 +678,6 @@ const p = StyleSheet.create({
   ring: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, borderColor: INK, backgroundColor: '#fff' },
   treat: { width: '86%', height: 60, borderWidth: 1, borderColor: INK, backgroundColor: '#fff', marginTop: 4, justifyContent: 'center' },
   reset: { borderWidth: 1.5, borderColor: INK, backgroundColor: CELL, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 3 },
+  editor: { marginTop: 90, marginHorizontal: 16, alignSelf: 'center', width: '92%', maxWidth: 420, backgroundColor: PAPER, borderWidth: 1.5, borderColor: INK, borderRadius: 6, padding: 14 },
   resetText: { color: INK, fontSize: 12, fontWeight: '900', fontStyle: 'italic' },
 });
