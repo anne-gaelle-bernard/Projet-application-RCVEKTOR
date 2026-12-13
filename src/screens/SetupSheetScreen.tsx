@@ -2,14 +2,13 @@
 // title bars, grey label cells, square check boxes, front/side/top view panels.
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text,
+  ActivityIndicator, Image, ImageSourcePropType, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text,
   TextInput, useWindowDimensions, View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
-import { FrontSuspensionDrawing, SideViewDrawing, TopViewDrawing } from '../components/SetupDrawings';
 import { useToast } from '../components/Toast';
 import { Lang, pick, useLang } from '../lib/i18n';
 import { loadSetup, saveSetup, SetupValues } from '../lib/setupSheet';
@@ -233,25 +232,10 @@ function CheckPanel({ k, title, style }: { k: string; title?: string; style?: ob
   );
 }
 
-// Simple markers drawn for the position rows (piston, ride height, caster, camber, wing).
+// Piston marker (3 or 4 holes), as printed next to the piston boxes.
 const Dot = ({ x, y, r = 3 }: { x: number; y: number; r?: number }) => (
   <View style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: INK }} />
 );
-function RingMarker({ i, count }: { i: number; count: number }) {
-  const a = (Math.PI * 2 * i) / count - Math.PI / 2;
-  return <View style={p.ring}><Dot x={9.5 + Math.cos(a) * 5} y={9.5 + Math.sin(a) * 5} r={2.5} /></View>;
-}
-function SlotMarker({ i }: { i: number }) {
-  return <View style={[p.ring, { width: 34, borderRadius: 11 }]}><Dot x={8 + i * 5.5} y={9.5} /></View>;
-}
-function TwinMarker({ i }: { i: number }) {
-  return (
-    <View style={{ height: 40, alignItems: 'center', justifyContent: 'space-between' }}>
-      <View style={p.ring}><Dot x={9.5 - i * 1.5} y={9.5} /></View>
-      <View style={[p.ring, { width: 17, height: 17 }]}><Dot x={7 + i * 1.5} y={7} r={2.5} /></View>
-    </View>
-  );
-}
 function PistonMarker({ holes }: { holes: number }) {
   return (
     <View style={[p.ring, { marginRight: 6 }]}>
@@ -268,6 +252,21 @@ function FrontRear() {
     <View style={[p.row, { justifyContent: 'space-between', marginTop: 6 }]}>
       <Text style={p.optText}>{t('AVANT', 'FRONT', 'DELANTE')}</Text>
       <Text style={p.optText}>{t('ARRIÈRE', 'REAR', 'DETRÁS')}</Text>
+    </View>
+  );
+}
+
+// Technical drawings of the paper sheet (straightened scans of the photo), shown above their fields.
+const DRAWINGS = {
+  side: { src: require('../../assets/setup/setup-side.png'), ratio: 1200 / 578 },
+  front: { src: require('../../assets/setup/setup-front.png'), ratio: 1200 / 628 },
+  caster: { src: require('../../assets/setup/setup-caster.png'), ratio: 1200 / 394 },
+  top: { src: require('../../assets/setup/setup-top.png'), ratio: 1200 / 878 },
+};
+function Drawing({ d }: { d: { src: ImageSourcePropType; ratio: number } }) {
+  return (
+    <View style={{ width: '100%', aspectRatio: d.ratio, marginBottom: 8, borderWidth: 1, borderColor: INK, backgroundColor: '#fff', overflow: 'hidden' }}>
+      <Image source={d.src} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
     </View>
   );
 }
@@ -416,7 +415,7 @@ function RightColumn({ wide }: { wide: boolean }) {
     <View style={wide ? { flex: 1 } : undefined}>
       {/* Side view */}
       <Panel>
-        <SideViewDrawing />
+        <Drawing d={DRAWINGS.side} />
         <View style={[p.row, { gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
           <CheckPanel k="servoArm" style={{ minWidth: 130, flex: 1 }} />
           <View style={{ flex: 1, minWidth: 130, gap: 6 }}>
@@ -454,7 +453,7 @@ function RightColumn({ wide }: { wide: boolean }) {
 
       {/* Front suspension + ride height */}
       <Panel>
-        <FrontSuspensionDrawing />
+        <Drawing d={DRAWINGS.front} />
         <View style={[p.row, { gap: 6, alignItems: 'flex-end' }]}>
           <Box k="shim1" /><Box k="shim2" /><Box k="upperArmShim" />
         </View>
@@ -467,10 +466,9 @@ function RightColumn({ wide }: { wide: boolean }) {
         <View style={[p.mini, { marginTop: 8 }]}>
           <View style={[p.cellTop, { backgroundColor: INK }]}><Text style={[p.cellText, { color: '#fff', textAlign: 'center' }]}>{t('GARDE AU SOL', 'RIDE HEIGHT', 'ALTURA')}</Text></View>
           <View style={[p.row, { justifyContent: 'space-between', padding: 6, paddingBottom: 0 }]}>
-            {F.rideHeightPos.opts!.map(([o], i) => (
+            {F.rideHeightPos.opts!.map(([o]) => (
               <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <RingMarker i={i} count={10} />
-                <Opt k="rideHeightPos" opt={o} label={null} />
+                <Opt k="rideHeightPos" opt={o} vertical />
               </View>
             ))}
           </View>
@@ -480,12 +478,12 @@ function RightColumn({ wide }: { wide: boolean }) {
 
       {/* Caster + camber */}
       <Panel style={[p.row, { gap: 8, flexWrap: 'wrap', alignItems: 'stretch' }]}>
+        <Drawing d={DRAWINGS.caster} />
         <View style={[p.mini, { flex: 1, minWidth: 150 }]}>
           <View style={p.cellTop}><Text style={[p.cellText, { textAlign: 'center' }]}>{t('CHASSE', 'CASTER', 'AVANCE')}</Text></View>
           <View style={[p.row, { justifyContent: 'space-around', padding: 6, paddingBottom: 0, alignItems: 'flex-end' }]}>
-            {F.caster.opts!.map(([o, l], i) => (
+            {F.caster.opts!.map(([o, l]) => (
               <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <SlotMarker i={i} />
                 <Text style={p.optText}>{optLabel('caster', l)}</Text>
                 <Opt k="caster" opt={o} label={null} />
               </View>
@@ -495,9 +493,8 @@ function RightColumn({ wide }: { wide: boolean }) {
         <View style={[p.mini, { flex: 1, minWidth: 150 }]}>
           <View style={p.cellTop}><Text style={[p.cellText, { textAlign: 'center' }]}>{t('CARROSSAGE', 'CAMBER', 'CAÍDA')}</Text></View>
           <View style={[p.row, { justifyContent: 'space-around', padding: 6, paddingBottom: 0, alignItems: 'flex-end' }]}>
-            {F.camber.opts!.map(([o, l], i) => (
+            {F.camber.opts!.map(([o, l]) => (
               <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <TwinMarker i={i} />
                 <Text style={p.optText}>{optLabel('camber', l)}</Text>
                 <Opt k="camber" opt={o} label={null} />
               </View>
@@ -508,7 +505,7 @@ function RightColumn({ wide }: { wide: boolean }) {
 
       {/* Top view */}
       <Panel>
-        <TopViewDrawing />
+        <Drawing d={DRAWINGS.top} />
         <View style={[p.row, { gap: 6, flexWrap: 'wrap', alignItems: 'flex-start' }]}>
           <View style={{ flex: 1, minWidth: 90 }}><Box k="toeOut" label={t('Pincement ouv.', 'Toe out', 'Converg. ap.')} /></View>
           <CheckPanel k="chassis" style={{ flex: 2, minWidth: 170 }} />
@@ -531,7 +528,6 @@ function RightColumn({ wide }: { wide: boolean }) {
           <View style={[p.row, { justifyContent: 'space-between', padding: 6, paddingBottom: 0 }]}>
             {F.rearWingPos.opts!.map(([o]) => (
               <View key={o} style={{ alignItems: 'center', gap: 4 }}>
-                <View style={[p.ring, { width: 16, height: 16 }]} />
                 <Opt k="rearWingPos" opt={o} vertical />
               </View>
             ))}
