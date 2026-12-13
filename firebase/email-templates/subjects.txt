@@ -1,0 +1,6 @@
+verify-fr: Validez votre adresse e-mail RCVEKTOR
+verify-en: Confirm your RCVEKTOR email address
+verify-es: Confirma tu correo de RCVEKTOR
+reset-fr: Réinitialisez votre mot de passe RCVEKTOR
+reset-en: Reset your RCVEKTOR password
+reset-es: Restablece tu contraseña de RCVEKTOR
