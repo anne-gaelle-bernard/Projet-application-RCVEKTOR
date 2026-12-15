@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, CarPhoto, Overline, SmallButton } from '../components/cards';
-import { Gap, PrimaryButton } from '../components/ui';
+import { Gap, IconName, PrimaryButton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { useLang } from '../lib/i18n';
 import { loadSetup, SetupValues } from '../lib/setupSheet';
+import { CAR, pickCarPhoto, resetCarPhoto, useCarPhoto } from '../lib/carPhoto';
 import { SetupSheetScreen } from './SetupSheetScreen';
-
-const CAR = 'RC8B4e';
 import { C } from '../theme';
 
 // ---- Nav · 02 Garage --------------------------------------------------------
@@ -19,6 +18,32 @@ export function GarageScreen() {
   const [fullscreen, setFullscreen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [setup, setSetup] = useState<SetupValues>({});
+  const ownPhoto = useCarPhoto();
+  const [photoMenu, setPhotoMenu] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function changePhoto(action: 'library' | 'camera' | 'reset') {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (action === 'reset') {
+        await resetCarPhoto();
+        toast(t("Photo d'origine remise", 'Original photo restored', 'Foto original restaurada'));
+        setPhotoMenu(false);
+        return;
+      }
+      const result = await pickCarPhoto(action);
+      if (result === 'denied') toast(t("Autorise l'appareil photo dans les réglages du téléphone", 'Allow the camera in your phone settings', 'Permite la cámara en los ajustes del teléfono'));
+      if (result === 'saved') {
+        toast(t('Photo de la voiture enregistrée', 'Car photo saved', 'Foto del coche guardada'));
+        setPhotoMenu(false);
+      }
+    } catch {
+      toast(t("Impossible d'ajouter cette photo", 'Could not add this photo', 'No se pudo añadir esta foto'));
+    } finally {
+      setBusy(false);
+    }
+  }
   const refresh = useCallback(() => { loadSetup(CAR).then(setSetup).catch(() => {}); }, []);
   useEffect(refresh, [refresh]);
 
@@ -33,7 +58,7 @@ export function GarageScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-      {/* Title + add a car */}
+      {/* Title + car photo button */}
       <View style={[st.row, { marginTop: 8, marginBottom: 16 }]}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontSize: 28, fontWeight: '700' }}>{t('Mon garage', 'My garage', 'Mi garaje')}</Text>
@@ -42,13 +67,28 @@ export function GarageScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => soon(t('Ajouter une voiture', 'Add a car', 'Añadir un coche'))}
+          onPress={() => setPhotoMenu((open) => !open)}
           style={({ pressed }) => [st.addBtn, pressed && { backgroundColor: C.surfaceHi }]}
-          accessibilityLabel={t('Ajouter une voiture', 'Add a car', 'Añadir un coche')}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: photoMenu }}
+          accessibilityLabel={t('Photo de la voiture', 'Car photo', 'Foto del coche')}
         >
-          <MaterialIcons name="add" size={22} color={C.text} />
+          <MaterialIcons name={photoMenu ? 'close' : 'add'} size={22} color={C.text} />
         </Pressable>
       </View>
+
+      {photoMenu && (
+        <Card>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', marginBottom: 6 }}>{t('Photo de ma voiture', 'Photo of my car', 'Foto de mi coche')}</Text>
+          <MenuRow icon="photo-library" label={t('Choisir une photo', 'Choose a photo', 'Elegir una foto')} disabled={busy} onPress={() => changePhoto('library')} />
+          {Platform.OS !== 'web' && (
+            <MenuRow icon="photo-camera" label={t('Prendre une photo', 'Take a photo', 'Hacer una foto')} disabled={busy} onPress={() => changePhoto('camera')} />
+          )}
+          {!!ownPhoto && (
+            <MenuRow icon="restore" label={t("Remettre la photo d'origine", 'Restore the original photo', 'Restaurar la foto original')} disabled={busy} onPress={() => changePhoto('reset')} />
+          )}
+        </Card>
+      )}
 
       {/* Car */}
       <Card>
@@ -114,14 +154,24 @@ export function GarageScreen() {
   );
 }
 
+function MenuRow(p: { icon: IconName; label: string; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={p.onPress} disabled={p.disabled} accessibilityRole="button" style={({ pressed }) => [st.row, st.menuRow, (pressed || p.disabled) && { opacity: 0.5 }]}>
+      <MaterialIcons name={p.icon} size={20} color={C.accent} />
+      <Text style={{ color: C.text, fontSize: 14, fontWeight: '600', marginLeft: 12 }}>{p.label}</Text>
+    </Pressable>
+  );
+}
+
 /** The car photo on a black screen; tap anywhere to close. */
 function FullscreenPhoto({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useLang();
   const insets = useSafeAreaInsets();
+  const own = useCarPhoto();
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={st.fullscreen} onPress={onClose}>
-        <Image source={require('../../assets/car.png')} style={{ width: '100%', aspectRatio: 552 / 241 }} resizeMode="contain" accessibilityLabel="Buggy RC8B4e" />
+        <Image source={own ? { uri: own } : require('../../assets/car.png')} style={{ width: '100%', height: '80%' }} resizeMode="contain" accessibilityLabel="Buggy RC8B4e" />
         <View style={[st.close, { top: insets.top + 12 }]}>
           <MaterialIcons name="close" size={22} color={C.text} accessibilityLabel={t('Fermer', 'Close', 'Cerrar')} />
         </View>
@@ -139,6 +189,7 @@ const st = StyleSheet.create({
     width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
     backgroundColor: C.surface, borderWidth: 1, borderColor: C.line,
   },
+  menuRow: { minHeight: 46, borderTopWidth: 1, borderTopColor: C.line },
   scale: {
     paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8,
     backgroundColor: 'rgba(227,6,19,0.15)', borderWidth: 1, borderColor: 'rgba(227,6,19,0.4)',

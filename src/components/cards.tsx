@@ -4,10 +4,19 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { IconName } from './ui';
+import { useCarPhoto } from '../lib/carPhoto';
 import { C } from '../theme';
 
-/** Studio photo of the car, with its edges faded into the card background. */
+/** The driver's own photo if there is one, else the studio photo with its edges faded into the card. */
 export function CarPhoto() {
+  const own = useCarPhoto();
+  if (own) {
+    return (
+      <View style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: 12, overflow: 'hidden', backgroundColor: C.bg }}>
+        <Image source={{ uri: own }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="RC8B4e" />
+      </View>
+    );
+  }
   const fade = (dir: 'h' | 'v', reverse: boolean) => (
     <LinearGradient
       pointerEvents="none"

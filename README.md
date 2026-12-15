@@ -88,6 +88,8 @@ src/
     auth.ts               comptes (inscription, connexion, e-mails)
     profile.ts            profil du pilote dans Firestore
     setupSheet.ts         enregistre la fiche de réglages (téléphone + compte Firestore)
+    carPhoto.ts           photo de la voiture choisie par le pilote (bouton + du garage)
+    photoFile.ts          copie de la photo (web) ; photoFile.native.ts pour iPhone et Android
     i18n.ts               langues
     storage.ts            réglages enregistrés sur l'appareil
   types/                  déclarations TypeScript complémentaires

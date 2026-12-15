@@ -39,7 +39,15 @@
           "backgroundColor": "#0A0A0B"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RCVEKTOR utilise tes photos pour afficher ta voiture dans le garage.",
+          "cameraPermission": "RCVEKTOR utilise l'appareil photo pour prendre ta voiture en photo.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "rcvektor",
     "backgroundColor": "#0A0A0B",
