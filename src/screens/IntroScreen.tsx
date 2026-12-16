@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Line, RadialGradient, Stop, Circle } from 'react-native-svg';
-import { Brand, PrimaryButton, SecondaryButton, Gap } from '../components/ui';
+import { PrimaryButton, SecondaryButton, Gap } from '../components/ui';
 import { useLang } from '../lib/i18n';
 import { C } from '../theme';
 
@@ -11,7 +11,6 @@ export function IntroScreen(p: { onStart: () => void; onLogin: () => void; onSki
   return (
     <View style={{ flex: 1, paddingHorizontal: 20 }}>
       <View style={[st.row, { paddingTop: 12, paddingBottom: 16 }]}>
-        <Brand />
         <View style={{ flex: 1 }} />
         <Pressable onPress={p.onSkip} hitSlop={10}>
           <Text style={{ color: C.textSecondary, fontSize: 14, padding: 6 }}>{t('Passer', 'Skip', 'Omitir')}</Text>
