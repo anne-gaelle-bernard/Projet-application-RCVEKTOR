@@ -6,5 +6,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Race calendar: anyone can read it (the home screen shows it signed out too);
+    // only the Firebase console can change it.
+    match /races/{raceId} {
+      allow read: if true;
+      allow write: if false;
+    }
   }
 }

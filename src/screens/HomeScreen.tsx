@@ -1,5 +1,5 @@
-import { ReactNode, useState } from 'react';
-import { Image, LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
@@ -7,6 +7,7 @@ import { Brand, Gap, IconName, PrimaryButton } from '../components/ui';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { useLang } from '../lib/i18n';
 import { useToast } from '../components/Toast';
+import { daysUntil, loadNextRace, Race, raceLine } from '../lib/races';
 import { GarageScreen } from './GarageScreen';
 import { Card, CarPhoto, LinkText, Overline, SmallButton } from '../components/cards';
 import { C, accentGradient } from '../theme';
@@ -113,20 +114,7 @@ function HomeFeed({ userName }: { userName: string | null }) {
         </View>
       </Card>
 
-      {/* Prochaine course */}
-      <Card accentEdge>
-        <View style={st.row}>
-          <Overline>{t('PROCHAINE COURSE', 'NEXT RACE', 'PRÓXIMA CARRERA')}</Overline>
-          <View style={{ flex: 1 }} />
-          <Text style={{ color: C.accent, fontSize: 12, fontWeight: '700' }}>{t('J – 12', 'D – 12', 'D – 12')}</Text>
-        </View>
-        <Text style={{ color: C.text, fontSize: 19, fontWeight: '700', marginTop: 6, marginBottom: 4 }}>{t('Grand Prix de Lyon', 'Lyon Grand Prix', 'Gran Premio de Lyon')}</Text>
-        <View style={st.row}>
-          <Text style={{ color: C.textSecondary, fontSize: 12 }}>{t('06 déc. · Série 3 · 09:30', 'Dec 06 · Heat 3 · 09:30', '06 dic. · Serie 3 · 09:30')}</Text>
-          <View style={{ flex: 1 }} />
-          <LinkText label={t('Planning', 'Schedule', 'Horario')} onPress={() => soon(t('Planning', 'Schedule', 'Horario'))} />
-        </View>
-      </Card>
+      <NextRaceCard onSchedule={() => soon(t('Planning', 'Schedule', 'Horario'))} />
 
       <Gap h={4} />
       <PrimaryButton label={t('Nouvelle session', 'New session', 'Nueva sesión')} icon="add" onPress={() => soon(t('Nouvelle session', 'New session', 'Nueva sesión'))} />
@@ -142,6 +130,51 @@ function HomeFeed({ userName }: { userName: string | null }) {
         <SmallButton label="TikTok" leading="tiktok" onPress={() => soon('TikTok')} />
       </View>
     </ScrollView>
+  );
+}
+
+// ---- Prochaine course (Firestore "races") -----------------------------------
+function NextRaceCard({ onSchedule }: { onSchedule: () => void }) {
+  const { t, lang } = useLang();
+  // undefined = loading, null = no race planned (or Firestore unreachable)
+  const [race, setRace] = useState<Race | null | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    loadNextRace()
+      .then((r) => alive && setRace(r))
+      .catch(() => alive && setRace(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const days = race ? daysUntil(race.date) : 0;
+  const countdown = days === 0 ? t("Aujourd'hui", 'Today', 'Hoy') : t(`J – ${days}`, `D – ${days}`, `D – ${days}`);
+
+  return (
+    <Card accentEdge>
+      <View style={st.row}>
+        <Overline>{t('PROCHAINE COURSE', 'NEXT RACE', 'PRÓXIMA CARRERA')}</Overline>
+        <View style={{ flex: 1 }} />
+        {race === undefined && <ActivityIndicator size="small" color={C.accent} />}
+        {!!race && <Text style={{ color: C.accent, fontSize: 12, fontWeight: '700' }}>{countdown}</Text>}
+      </View>
+      {race === null ? (
+        <Text style={{ color: C.textSecondary, fontSize: 13, marginTop: 6 }}>
+          {t('Aucune course prévue pour le moment.', 'No race planned yet.', 'Ninguna carrera prevista por ahora.')}
+        </Text>
+      ) : (
+        <>
+          <Text style={{ color: C.text, fontSize: 19, fontWeight: '700', marginTop: 6, marginBottom: 4 }}>{race?.name ?? ' '}</Text>
+          <View style={st.row}>
+            <Text style={{ color: C.textSecondary, fontSize: 12 }}>{race ? raceLine(race, lang) : ' '}</Text>
+            <View style={{ flex: 1 }} />
+            <LinkText label={t('Planning', 'Schedule', 'Horario')} onPress={onSchedule} />
+          </View>
+        </>
+      )}
+    </Card>
   );
 }
 
