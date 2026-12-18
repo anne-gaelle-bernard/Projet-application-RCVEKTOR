@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Card, CarPhoto, Overline, SmallButton } from '../components/cards';
+import { Card, CarPhoto, SmallButton } from '../components/cards';
 import { Gap, IconName, PrimaryButton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { RatioCalculator } from '../components/RatioCalculator';
@@ -89,9 +89,6 @@ export function GarageScreen() {
       <View style={[st.row, { marginTop: 8, marginBottom: 16 }]}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.text, fontSize: 28, fontWeight: '700' }}>{t('Mon garage', 'My garage', 'Mi garaje')}</Text>
-          <Text style={{ color: C.textSecondary, fontSize: 13, marginTop: 2 }}>
-            {t('1 voiture · Prête pour la piste', '1 car · Ready for the track', '1 coche · Listo para la pista')}
-          </Text>
         </View>
         <Pressable
           onPress={() => setPhotoMenu((open) => !open)}
@@ -128,8 +125,9 @@ export function GarageScreen() {
       <Card>
         <View style={st.row}>
           <View style={{ flex: 1 }}>
-            <Overline>{t('TEAM ASSOCIATED · ÉCHELLE 1/8', 'TEAM ASSOCIATED · 1/8 SCALE', 'TEAM ASSOCIATED · ESCALA 1/8')}</Overline>
-            <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', marginTop: 4 }}>RC8B4e</Text>
+            <Text style={{ color: C.text, fontSize: 15, fontWeight: '700' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {t('Votre voiture · Prête pour la piste', 'Your car · Ready for the track', 'Tu coche · Listo para la pista')}
+            </Text>
           </View>
           {photos.length > 0 && (
             <View
