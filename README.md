@@ -81,6 +81,7 @@ src/
     ui.tsx                boutons, champs, mises en page communes
     cards.tsx             cartes, photo de la voiture, petits boutons (accueil + garage)
     LanguageSwitch.tsx    sélecteur FR / EN / ES
+    RatioCalculator.tsx   calcul du ratio de transmission (page Garage)
     Toast.tsx             messages en bas de l'écran
   lib/
     firebase.ts           connexion à Firebase (web) ; firebase.native.ts pour iPhone et Android

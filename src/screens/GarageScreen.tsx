@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, CarPhoto, Overline, SmallButton } from '../components/cards';
 import { Gap, IconName, PrimaryButton } from '../components/ui';
 import { useToast } from '../components/Toast';
+import { RatioCalculator } from '../components/RatioCalculator';
 import { useLang } from '../lib/i18n';
 import { loadSetup, SetupValues } from '../lib/setupSheet';
 import { CAR, pickCarPhoto, resetCarPhoto, useCarPhoto } from '../lib/carPhoto';
@@ -139,6 +140,8 @@ export function GarageScreen() {
           </Text>
         </Card>
       </Pressable>
+
+      <RatioCalculator car={CAR} />
 
       <Gap h={4} />
       <PrimaryButton
