@@ -401,6 +401,16 @@ function LeftColumn({ wide }: { wide: boolean }) {
         </View>
       </Panel>
 
+      {!wide && <RunningGear />}
+    </View>
+  );
+}
+
+/** Gearing, electronics and body. On a wide screen they go under the drawings to even out the two columns. */
+function RunningGear() {
+  const { v, t } = useSheet();
+  return (
+    <>
       <Bar italic>{t('Transmission', 'Gearing', 'Transmisión')}</Bar>
       <Panel style={[p.row, { gap: 8, alignItems: 'flex-end' }]}>
         <Box k="pinion" /><Box k="spur" /><Box k="fdr" placeholder={ratio(v)} />
@@ -411,7 +421,7 @@ function LeftColumn({ wide }: { wide: boolean }) {
 
       <Bar>{t('Carrosserie', 'Body', 'Carrocería')}</Bar>
       <Panel><Box k="body" noLabel /></Panel>
-    </View>
+    </>
   );
 }
 
@@ -441,6 +451,7 @@ function RightColumn({ wide }: { wide: boolean }) {
       <Panel><Drawing d={DRAWINGS.side} /></Panel>
       <Panel><Drawing d={DRAWINGS.front} /></Panel>
       <Panel><Drawing d={DRAWINGS.caster} /></Panel>
+      {wide && <RunningGear />}
     </View>
   );
 }
