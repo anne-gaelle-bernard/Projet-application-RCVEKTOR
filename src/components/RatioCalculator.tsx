@@ -97,14 +97,6 @@ export function RatioCalculator({ car }: { car: string }) {
           'Relación final = (corona ÷ piñón) × relación interna (diferencial / caja, ver el manual): vueltas de motor por vuelta de rueda. Distancia por vuelta de motor = (π × diámetro rueda) ÷ relación final, orientativa.',
         )}
       </Text>
-      <Text style={[st.note, { marginTop: 8 }]}>
-        <Text style={st.strong}>{t('Ratio élevé (tirer court) : ', 'High ratio (short gearing): ', 'Relación alta (desarrollo corto): ')}</Text>
-        {t("plus de couple et d'accélération, moins de vitesse de pointe, moteur moins chaud.", 'more torque and acceleration, less top speed, cooler motor.', 'más par y aceleración, menos velocidad punta, motor menos caliente.')}
-      </Text>
-      <Text style={[st.note, { marginTop: 6 }]}>
-        <Text style={st.strong}>{t('Ratio faible (tirer long) : ', 'Low ratio (long gearing): ', 'Relación baja (desarrollo largo): ')}</Text>
-        {t('plus de vitesse de pointe, mais plus de chauffe et de consommation si le moteur force.', 'more top speed, but more heat and power draw if the motor struggles.', 'más velocidad punta, pero más calor y consumo si el motor fuerza.')}
-      </Text>
     </Card>
   );
 }
@@ -125,5 +117,4 @@ const st = StyleSheet.create({
   resultMain: { borderColor: 'rgba(227,6,19,0.5)', backgroundColor: 'rgba(227,6,19,0.10)' },
   resultValue: { color: C.text, fontSize: 18, fontWeight: '800', marginTop: 'auto' },
   note: { color: C.textSecondary, fontSize: 12, lineHeight: 17 },
-  strong: { color: C.text, fontWeight: '700' },
 });
