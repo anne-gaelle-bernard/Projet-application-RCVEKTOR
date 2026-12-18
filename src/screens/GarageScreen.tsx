@@ -8,7 +8,8 @@ import { useToast } from '../components/Toast';
 import { RatioCalculator } from '../components/RatioCalculator';
 import { useLang } from '../lib/i18n';
 import { loadSheets, newSheetId, saveSheets, Sheet } from '../lib/setupSheet';
-import { CAR, pickCarPhoto, resetCarPhoto, useCarPhoto } from '../lib/carPhoto';
+import { addCarPhotos, CAR, removeCarPhoto, useCarPhotos } from '../lib/carPhoto';
+import { PhotoCarousel } from '../components/PhotoCarousel';
 import { SheetList } from '../components/SheetList';
 import { filledCount, SetupSheetScreen, SHEET_TOTAL } from './SetupSheetScreen';
 import { C } from '../theme';
@@ -20,23 +21,27 @@ export function GarageScreen() {
   const [fullscreen, setFullscreen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
-  const ownPhoto = useCarPhoto();
+  const photos = useCarPhotos();
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const shownIndex = Math.min(photoIndex, Math.max(0, photos.length - 1));
   const [photoMenu, setPhotoMenu] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function changePhoto(action: 'library' | 'camera' | 'reset') {
+  async function changePhoto(action: 'library' | 'camera' | 'remove') {
     if (busy) return;
     setBusy(true);
     try {
-      if (action === 'reset') {
-        await resetCarPhoto();
-        toast(t("Photo d'origine remise", 'Original photo restored', 'Foto original restaurada'));
-        setPhotoMenu(false);
+      if (action === 'remove') {
+        await removeCarPhoto(shownIndex);
+        setPhotoIndex(Math.max(0, shownIndex - 1));
+        toast(t('Photo supprimée', 'Photo deleted', 'Foto eliminada'));
+        if (photos.length <= 1) setPhotoMenu(false);
         return;
       }
-      const result = await pickCarPhoto(action);
+      const result = await addCarPhotos(action);
       if (result === 'denied') toast(t("Autorise l'appareil photo dans les réglages du téléphone", 'Allow the camera in your phone settings', 'Permite la cámara en los ajustes del teléfono'));
       if (result === 'saved') {
+        setPhotoIndex(0);
         toast(t('Photo de la voiture enregistrée', 'Car photo saved', 'Foto del coche guardada'));
         setPhotoMenu(false);
       }
@@ -102,12 +107,19 @@ export function GarageScreen() {
       {photoMenu && (
         <Card>
           <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', marginBottom: 6 }}>{t('Photo de ma voiture', 'Photo of my car', 'Foto de mi coche')}</Text>
-          <MenuRow icon="photo-library" label={t('Choisir une photo', 'Choose a photo', 'Elegir una foto')} disabled={busy} onPress={() => changePhoto('library')} />
+          <MenuRow icon="photo-library" label={t('Ajouter des photos', 'Add photos', 'Añadir fotos')} disabled={busy} onPress={() => changePhoto('library')} />
           {Platform.OS !== 'web' && (
             <MenuRow icon="photo-camera" label={t('Prendre une photo', 'Take a photo', 'Hacer una foto')} disabled={busy} onPress={() => changePhoto('camera')} />
           )}
-          {!!ownPhoto && (
-            <MenuRow icon="restore" label={t("Remettre la photo d'origine", 'Restore the original photo', 'Restaurar la foto original')} disabled={busy} onPress={() => changePhoto('reset')} />
+          {photos.length > 0 && (
+            <MenuRow
+              icon="delete-outline"
+              label={photos.length > 1
+                ? t(`Supprimer la photo affichée (${shownIndex + 1}/${photos.length})`, `Delete the photo shown (${shownIndex + 1}/${photos.length})`, `Eliminar la foto mostrada (${shownIndex + 1}/${photos.length})`)
+                : t('Supprimer ma photo', 'Delete my photo', 'Eliminar mi foto')}
+              disabled={busy}
+              onPress={() => changePhoto('remove')}
+            />
           )}
         </Card>
       )}
@@ -124,9 +136,13 @@ export function GarageScreen() {
           </View>
         </View>
         <Gap h={10} />
-        <Pressable onPress={() => setFullscreen(true)}>
-          <CarPhoto />
-        </Pressable>
+        {photos.length > 0
+          ? <PhotoCarousel uris={photos} index={shownIndex} onIndex={setPhotoIndex} onPress={() => setFullscreen(true)} />
+          : (
+            <Pressable onPress={() => setFullscreen(true)}>
+              <CarPhoto />
+            </Pressable>
+          )}
         <View style={[st.row, st.cardFooter]}>
           <Pressable style={st.row} onPress={() => soon(t('Vue 360°', '360° view', 'Vista 360°'))} hitSlop={8}>
             <MaterialIcons name="360" size={16} color={C.accent} />
@@ -167,7 +183,7 @@ export function GarageScreen() {
         onPress={() => soon(t('Pièces compatibles', 'Compatible parts', 'Piezas compatibles'))}
       />
 
-      <FullscreenPhoto visible={fullscreen} onClose={() => setFullscreen(false)} />
+      <FullscreenPhoto visible={fullscreen} index={shownIndex} onIndex={setPhotoIndex} onClose={() => setFullscreen(false)} />
       <SetupSheetScreen visible={openId !== null} car={CAR} sheetId={openId} onClose={() => { setOpenId(null); refresh(); }} />
     </ScrollView>
   );
@@ -182,22 +198,32 @@ function MenuRow(p: { icon: IconName; label: string; disabled: boolean; onPress:
   );
 }
 
-/** The car photo on a black screen; tap anywhere to close. */
-function FullscreenPhoto({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+/** The car photos on a black screen: swipe between them, tap the cross to close. */
+function FullscreenPhoto(p: { visible: boolean; index: number; onIndex: (i: number) => void; onClose: () => void }) {
   const { t } = useLang();
   const insets = useSafeAreaInsets();
-  const own = useCarPhoto();
+  const photos = useCarPhotos();
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={st.fullscreen} onPress={onClose}>
-        <Image source={own ? { uri: own } : require('../../assets/car.png')} style={{ width: '100%', height: '80%' }} resizeMode="contain" accessibilityLabel="Buggy RC8B4e" />
-        <View style={[st.close, { top: insets.top + 12 }]}>
-          <MaterialIcons name="close" size={22} color={C.text} accessibilityLabel={t('Fermer', 'Close', 'Cerrar')} />
-        </View>
+    <Modal visible={p.visible} animationType="fade" transparent onRequestClose={p.onClose} statusBarTranslucent>
+      <View style={st.fullscreen}>
+        {photos.length > 0
+          ? (
+            <View style={{ width: '100%', height: '80%' }}>
+              <PhotoCarousel mode="full" uris={photos} index={p.index} onIndex={p.onIndex} />
+            </View>
+          )
+          : (
+            <Pressable style={{ width: '100%', height: '80%' }} onPress={p.onClose}>
+              <Image source={require('../../assets/car.png')} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessibilityLabel="Buggy RC8B4e" />
+            </Pressable>
+          )}
+        <Pressable onPress={p.onClose} hitSlop={10} style={[st.close, { top: insets.top + 12 }]} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Close', 'Cerrar')}>
+          <MaterialIcons name="close" size={22} color={C.text} />
+        </Pressable>
         <Text style={{ position: 'absolute', bottom: insets.bottom + 24, color: C.textSecondary, fontSize: 13 }}>
-          Team Associated · RC8B4e
+          Team Associated · RC8B4e{photos.length > 1 ? `  ·  ${p.index + 1}/${photos.length}` : ''}
         </Text>
-      </Pressable>
+      </View>
     </Modal>
   );
 }

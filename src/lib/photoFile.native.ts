@@ -9,7 +9,7 @@ export async function keepPhoto(uri: string, car: string): Promise<string> {
   const dir = folder();
   if (!dir.exists) dir.create({ intermediates: true });
   const ext = /\.(jpe?g|png|webp|heic|heif|gif)$/i.exec(uri)?.[0].toLowerCase() ?? '.jpg';
-  const name = `${car}-${Date.now()}${ext}`;
+  const name = `${car}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${ext}`;
   await new File(uri).copy(new File(dir, name));
   return name;
 }
