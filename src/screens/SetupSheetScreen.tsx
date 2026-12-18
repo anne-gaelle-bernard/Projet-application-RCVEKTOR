@@ -640,7 +640,7 @@ export function SetupSheetScreen({ visible, car, sheetId, onClose }: { visible: 
                   <View style={[p.row, { justifyContent: 'flex-end' }]}>
                     <Pressable onPress={reset} style={[p.reset, confirmReset && { backgroundColor: C.accent, borderColor: C.accent }]}>
                       <Text style={[p.resetText, confirmReset && { color: '#fff' }]}>
-                        {confirmReset ? t('Confirmer ?', 'Confirm?', '¿Confirmar?') : t('tout effacer', 'reset all', 'borrar todo')}
+                        {confirmReset ? t('Confirmer', 'Confirm', 'Confirmar') : t('tout effacer', 'reset all', 'borrar todo')}
                       </Text>
                     </Pressable>
                   </View>
