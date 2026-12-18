@@ -156,10 +156,9 @@ export function GarageScreen() {
         </View>
       </Card>
 
-      {/* PDF */}
+      {/* Open the latest setup sheet */}
       <View style={[st.row, { gap: 10, marginBottom: 12 }]}>
         <SmallButton label={t('Fiche de réglages', 'Setup sheet', 'Ficha de reglajes')} leading="edit-note" onPress={openLatest} />
-        <SmallButton label={t('Ajouter un PDF', 'Add a PDF', 'Añadir un PDF')} leading="upload-file" onPress={() => soon(t('Ajouter un PDF', 'Add a PDF', 'Añadir un PDF'))} />
       </View>
 
       {/* Setup sheets: list, search, create, delete */}
