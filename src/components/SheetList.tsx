@@ -164,7 +164,7 @@ export function SheetList(p: Props) {
               accessibilityLabel={confirming ? t('Confirmer la suppression', 'Confirm delete', 'Confirmar borrado') : t('Supprimer', 'Delete', 'Eliminar')}
             >
               {confirming
-                ? <Text style={{ color: C.onAccent, fontSize: 11, fontWeight: '700' }}>{t('Supprimer ?', 'Delete?', '¿Borrar?')}</Text>
+                ? <Text style={{ color: C.onAccent, fontSize: 11, fontWeight: '700' }}>{t('Supprimer', 'Delete', 'Borrar')}</Text>
                 : <MaterialIcons name="delete-outline" size={19} color={C.textSecondary} />}
             </Pressable>
           </View>
