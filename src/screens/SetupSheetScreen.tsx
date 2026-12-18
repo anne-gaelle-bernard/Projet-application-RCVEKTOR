@@ -64,6 +64,8 @@ const F: Record<string, Def> = {
   pinion: { l: ['Pignon', 'Pinion', 'Piñón'], unit: 'T' },
   spur: { l: ['Couronne', 'Spur gear', 'Corona'], unit: 'T' },
   fdr: { l: ['Rapport final', 'Final drive ratio', 'Relación final'] },
+  internalRatio: { l: ['Ratio interne', 'Internal ratio', 'Relación interna'] },
+  wheelDia: { l: ['Diamètre roue', 'Wheel diameter', 'Diámetro rueda'], unit: 'mm' },
   motor: { l: ['Moteur', 'Motor', 'Motor'] },
   speedo: { l: ['Variateur', 'Speedo', 'Variador'] },
   batteries: { l: ['Batteries', 'Batteries', 'Baterías'] },
@@ -98,13 +100,22 @@ const F: Record<string, Def> = {
   comments: { l: ['Commentaires', 'Comments', 'Comentarios'] },
 };
 const TOTAL = Object.keys(F).length;
-const NUMERIC = new Set(['qualif', 'finalPos', 'pinion', 'spur', 'fdr']);
+const NUMERIC = new Set(['qualif', 'finalPos', 'pinion', 'spur', 'fdr', 'internalRatio']);
 
 const say = (lang: Lang, l: Label) => (typeof l === 'string' ? l : pick(lang, ...l));
+const num = (s?: string) => parseFloat((s ?? '').replace(',', '.'));
+/** Spur ÷ pinion, final drive ratio (× internal ratio) and distance per motor turn (π × wheel ÷ FDR). */
+const gearing = (v: SetupValues) => {
+  const pi = num(v.pinion), sp = num(v.spur), inner = num(v.internalRatio), wheel = num(v.wheelDia);
+  const spurPin = pi > 0 && sp > 0 ? sp / pi : null;
+  const fdr = spurPin !== null && inner > 0 ? spurPin * inner : null;
+  const perTurn = fdr !== null && wheel > 0 ? (Math.PI * wheel) / fdr : null;
+  return { spurPin, fdr, perTurn };
+};
 const ratio = (v: SetupValues) => {
-  const pi = parseFloat((v.pinion ?? '').replace(',', '.'));
-  const sp = parseFloat((v.spur ?? '').replace(',', '.'));
-  return pi > 0 && sp > 0 ? (sp / pi).toFixed(2) : '';
+  const g = gearing(v);
+  const r = g.fdr ?? g.spurPin;
+  return r === null ? '' : r.toFixed(2);
 };
 
 /** Plain-text version of the filled fields, for sharing by message or e-mail. */
@@ -401,13 +412,26 @@ function LeftColumn({ wide }: { wide: boolean }) {
         </View>
       </Panel>
 
-      {!wide && <RunningGear />}
+      {wide ? <Electronics /> : <RunningGear wide={false} />}
     </View>
   );
 }
 
-/** Gearing, electronics and body. On a wide screen they go under the drawings to even out the two columns. */
-function RunningGear() {
+function Electronics() {
+  const { t } = useSheet();
+  return (
+    <>
+      <Bar italic>{t('Électronique', 'Electronics', 'Electrónica')}</Bar>
+      <Panel><Box k="motor" inline /><Box k="speedo" inline /><Box k="batteries" inline /></Panel>
+    </>
+  );
+}
+
+/**
+ * Gearing, ratio, electronics and body. On a wide screen they go under the drawings (electronics
+ * stays on the left) to even out the two columns.
+ */
+function RunningGear({ wide }: { wide: boolean }) {
   const { v, t } = useSheet();
   return (
     <>
@@ -416,12 +440,66 @@ function RunningGear() {
         <Box k="pinion" /><Box k="spur" /><Box k="fdr" placeholder={ratio(v)} />
       </Panel>
 
-      <Bar italic>{t('Électronique', 'Electronics', 'Electrónica')}</Bar>
-      <Panel><Box k="motor" inline /><Box k="speedo" inline /><Box k="batteries" inline /></Panel>
+      <RatioPanel />
+
+      {!wide && <Electronics />}
 
       <Bar>{t('Carrosserie', 'Body', 'Carrocería')}</Bar>
       <Panel><Box k="body" noLabel /></Panel>
     </>
+  );
+}
+
+/** Final drive ratio calculator: fills itself from pinion, spur, internal ratio and wheel size. */
+function RatioPanel() {
+  const { v, t, lang } = useSheet();
+  const g = gearing(v);
+  const f = (x: number | null, d = 2) => (x === null ? '—' : x.toFixed(d).replace('.', lang === 'EN' ? '.' : ','));
+  return (
+    <>
+      <Bar>{t('Ratio', 'Ratio', 'Relación')}</Bar>
+      <Panel>
+        <View style={[p.row, { gap: 8, alignItems: 'flex-end' }]}>
+          <Box k="internalRatio" placeholder={t('voir notice', 'see manual', 'ver manual')} />
+          <Box k="wheelDia" />
+        </View>
+        <View style={[p.row, { gap: 8, marginTop: 8, alignItems: 'flex-end' }]}>
+          <Result label={t('Couronne ÷ pignon', 'Spur ÷ pinion', 'Corona ÷ piñón')} value={f(g.spurPin)} />
+          <Result label={t('Ratio final (FDR)', 'Final drive (FDR)', 'Relación final (FDR)')} value={f(g.fdr)} />
+          <Result
+            label={t('Distance / tour moteur', 'Distance / motor turn', 'Distancia / vuelta motor')}
+            value={g.perTurn === null ? '—' : f(g.perTurn, 1) + ' mm'}
+          />
+        </View>
+        <Text style={[p.note, { marginTop: 10 }]}>
+          {t(
+            'Ratio final = (couronne ÷ pignon) × ratio interne (différentiel / boîte, voir la notice) : le nombre de tours moteur pour un tour de roue. Distance par tour moteur = (π × diamètre roue) ÷ ratio final, à titre indicatif.',
+            'Final drive ratio = (spur ÷ pinion) × internal ratio (diff / gearbox, see the manual): motor turns for one wheel turn. Distance per motor turn = (π × wheel diameter) ÷ final ratio, as a guide.',
+            'Relación final = (corona ÷ piñón) × relación interna (diferencial / caja, ver el manual): vueltas de motor por vuelta de rueda. Distancia por vuelta de motor = (π × diámetro rueda) ÷ relación final, orientativa.',
+          )}
+        </Text>
+        <Text style={[p.note, { marginTop: 6 }]}>
+          <Text style={{ fontWeight: '800' }}>{t('Ratio élevé (tirer court) : ', 'High ratio (short gearing): ', 'Relación alta (desarrollo corto): ')}</Text>
+          {t("plus de couple et d'accélération, moins de vitesse de pointe, moteur moins chaud.", 'more torque and acceleration, less top speed, cooler motor.', 'más par y aceleración, menos velocidad punta, motor menos caliente.')}
+        </Text>
+        <Text style={[p.note, { marginTop: 4 }]}>
+          <Text style={{ fontWeight: '800' }}>{t('Ratio faible (tirer long) : ', 'Low ratio (long gearing): ', 'Relación baja (desarrollo largo): ')}</Text>
+          {t('plus de vitesse de pointe, mais plus de chauffe et de consommation si le moteur force.', 'more top speed, but more heat and power draw if the motor struggles.', 'más velocidad punta, pero más calor y consumo si el motor fuerza.')}
+        </Text>
+      </Panel>
+    </>
+  );
+}
+
+/** Computed value in a grey box (not editable). */
+function Result({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={p.cellTop}><Text style={p.cellText} numberOfLines={2}>{label.toUpperCase()}</Text></View>
+      <View style={[p.inputBox, { backgroundColor: '#F1F1EE' }]}>
+        <Text style={[p.input, { fontWeight: '800' }]}>{value}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -451,7 +529,7 @@ function RightColumn({ wide }: { wide: boolean }) {
       <Panel><Drawing d={DRAWINGS.side} /></Panel>
       <Panel><Drawing d={DRAWINGS.front} /></Panel>
       <Panel><Drawing d={DRAWINGS.caster} /></Panel>
-      {wide && <RunningGear />}
+      {wide && <RunningGear wide />}
     </View>
   );
 }
@@ -656,6 +734,7 @@ const p = StyleSheet.create({
   inputBox: { flexDirection: 'row', alignItems: 'center', minHeight: 32, backgroundColor: '#fff', borderWidth: 1, borderColor: INK, paddingHorizontal: 6 },
   input: { flex: 1, minWidth: 0, color: INK, fontSize: 14, padding: 0, outlineStyle: 'none' } as object,
   unit: { color: FAINT, fontSize: 9, marginLeft: 2 },
+  note: { color: INK, fontSize: 10, lineHeight: 14 },
   optText: { color: INK, fontSize: 9, fontWeight: '700' },
   check: { borderWidth: 1.5, borderColor: INK, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   ring: { width: 19, height: 19, borderRadius: 10, borderWidth: 1.5, borderColor: INK, backgroundColor: '#fff' },
