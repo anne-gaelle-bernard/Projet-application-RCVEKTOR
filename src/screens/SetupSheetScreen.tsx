@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { Lang, pick, useLang } from '../lib/i18n';
-import { loadSetup, saveSetup, SetupValues } from '../lib/setupSheet';
+import { loadSheets, saveSheets, Sheet, SetupValues } from '../lib/setupSheet';
 import { C } from '../theme';
 
 // ---- Fields ------------------------------------------------------------------
@@ -97,7 +97,10 @@ const F: Record<string, Def> = {
   camber: { l: ['Carrossage', 'Camber', 'Caída'], opts: [['1.0', '1.0°'], ['1.5', '1.5°'], ['2.0', '2.0°'], ['2.5', '2.5°']] },
   comments: { l: ['Commentaires', 'Comments', 'Comentarios'] },
 };
-const TOTAL = Object.keys(F).length;
+export const SHEET_TOTAL = Object.keys(F).length;
+const TOTAL = SHEET_TOTAL;
+/** Number of filled fields, ignoring keys that are no longer on the sheet. */
+export const filledCount = (v: SetupValues) => Object.keys(v).filter((k) => k in F && v[k]).length;
 const NUMERIC = new Set(['qualif', 'finalPos', 'pinion', 'spur', 'fdr']);
 
 const say = (lang: Lang, l: Label) => (typeof l === 'string' ? l : pick(lang, ...l));
@@ -494,24 +497,33 @@ function FieldEditor({ k, value, lang, onDone }: { k: string; value: string; lan
 }
 
 // ---- Screen ------------------------------------------------------------------
-export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; car: string; onClose: () => void }) {
+export function SetupSheetScreen({ visible, car, sheetId, onClose }: { visible: boolean; car: string; sheetId: string | null; onClose: () => void }) {
   const { lang, t } = useLang();
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [values, setValues] = useState<SetupValues | null>(null);
+  const [name, setName] = useState('');
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const original = useRef<Sheet | null>(null);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !sheetId) return;
     setValues(null);
     setDirty(false);
-    loadSetup(car).then(setValues).catch(() => setValues({}));
-  }, [visible, car]);
+    loadSheets(car)
+      .then((list) => {
+        const sheet = list.find((s) => s.id === sheetId) ?? { id: sheetId, name: '', values: {}, updatedAt: 0 };
+        original.current = sheet;
+        setName(sheet.name);
+        setValues(sheet.values);
+      })
+      .catch(() => { original.current = null; setName(''); setValues({}); });
+  }, [visible, car, sheetId]);
   useEffect(() => () => { if (resetTimer.current) clearTimeout(resetTimer.current); }, []);
 
   const set = (k: string, val: string) => {
@@ -523,11 +535,21 @@ export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; 
     setDirty(true);
   };
 
+  const sheetName = name.trim() || original.current?.name || t('Fiche sans nom', 'Untitled sheet', 'Ficha sin nombre');
+
   const save = async (quiet = false) => {
-    if (!values) return;
+    if (!values || !sheetId) return;
     setSaving(true);
-    const online = await saveSetup(car, values).catch(() => null);
+    // Re-read the list so sheets added or removed elsewhere are kept as they are.
+    const online = await loadSheets(car)
+      .then((list) => {
+        const sheet: Sheet = { id: sheetId, name: sheetName, values, updatedAt: Date.now() };
+        original.current = sheet;
+        return saveSheets(car, [sheet, ...list.filter((s) => s.id !== sheetId)]);
+      })
+      .catch(() => null);
     setSaving(false);
+    setName(sheetName);
     if (online === null) { toast(t("Échec de l'enregistrement", 'Could not save', 'No se pudo guardar')); return; }
     setDirty(false);
     if (!quiet) {
@@ -555,10 +577,10 @@ export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; 
   };
 
   const share = () => {
-    if (values) Share.share({ message: asText(lang, car, values) }).catch(() => {});
+    if (values) Share.share({ message: asText(lang, `${car} · ${sheetName}`, values) }).catch(() => {});
   };
 
-  const filled = values ? Object.keys(values).filter((k) => k in F).length : 0;
+  const filled = values ? filledCount(values) : 0;
   const wide = width >= 760;
 
   return (
@@ -568,8 +590,22 @@ export function SetupSheetScreen({ visible, car, onClose }: { visible: boolean; 
           <Pressable onPress={close} hitSlop={12} accessibilityLabel={t('Retour', 'Back', 'Atrás')}>
             <MaterialIcons name="arrow-back" size={22} color={C.text} />
           </Pressable>
-          <View style={{ flex: 1, marginLeft: 14 }}>
-            <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>{t('Fiche de réglages', 'Setup sheet', 'Ficha de reglajes')}</Text>
+          <View style={{ flex: 1, marginLeft: 14, marginRight: 10 }}>
+            <View style={st.row}>
+              <TextInput
+                value={name}
+                onChangeText={(text) => { setName(text); setDirty(true); }}
+                placeholder={t('Nom de la fiche', 'Sheet name', 'Nombre de la ficha')}
+                placeholderTextColor={C.textMuted}
+                selectionColor={C.accent}
+                cursorColor={C.accent}
+                maxLength={40}
+                returnKeyType="done"
+                accessibilityLabel={t('Nom de la fiche', 'Sheet name', 'Nombre de la ficha')}
+                style={st.nameInput}
+              />
+              <MaterialIcons name="edit" size={15} color={C.textSecondary} style={{ marginLeft: 6 }} />
+            </View>
             <Text style={{ color: C.textSecondary, fontSize: 12 }}>
               {car} · {filled}/{TOTAL} {t('champs remplis', 'fields filled', 'campos rellenos')}
             </Text>
@@ -635,6 +671,7 @@ const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   row: { flexDirection: 'row', alignItems: 'center' },
   header: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
+  nameInput: { flex: 1, minWidth: 0, color: C.text, fontSize: 18, fontWeight: '700', padding: 0, outlineStyle: 'none' } as object,
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
   footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
 });

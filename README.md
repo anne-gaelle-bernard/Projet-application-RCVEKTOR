@@ -82,13 +82,14 @@ src/
     cards.tsx             cartes, photo de la voiture, petits boutons (accueil + garage)
     LanguageSwitch.tsx    sélecteur FR / EN / ES
     RatioCalculator.tsx   calcul du ratio de transmission (page Garage)
+    SheetList.tsx         liste des fiches de réglages du Garage : recherche, nouvelle, dupliquer, supprimer
     Toast.tsx             messages en bas de l'écran
   lib/
     firebase.ts           connexion à Firebase (web) ; firebase.native.ts pour iPhone et Android
     firebaseConfig.ts     identifiants du projet Firebase
     auth.ts               comptes (inscription, connexion, e-mails)
     profile.ts            profil du pilote dans Firestore
-    setupSheet.ts         enregistre la fiche de réglages (téléphone + compte Firestore)
+    setupSheet.ts         enregistre les fiches de réglages nommées (téléphone + compte Firestore)
     carPhoto.ts           photo de la voiture choisie par le pilote (bouton + du garage)
     photoFile.ts          copie de la photo (web) ; photoFile.native.ts pour iPhone et Android
     i18n.ts               langues

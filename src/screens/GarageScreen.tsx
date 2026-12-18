@@ -7,9 +7,10 @@ import { Gap, IconName, PrimaryButton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { RatioCalculator } from '../components/RatioCalculator';
 import { useLang } from '../lib/i18n';
-import { loadSetup, SetupValues } from '../lib/setupSheet';
+import { loadSheets, newSheetId, saveSheets, Sheet } from '../lib/setupSheet';
 import { CAR, pickCarPhoto, resetCarPhoto, useCarPhoto } from '../lib/carPhoto';
-import { SetupSheetScreen } from './SetupSheetScreen';
+import { SheetList } from '../components/SheetList';
+import { filledCount, SetupSheetScreen, SHEET_TOTAL } from './SetupSheetScreen';
 import { C } from '../theme';
 
 // ---- Nav · 02 Garage --------------------------------------------------------
@@ -17,8 +18,8 @@ export function GarageScreen() {
   const { t } = useLang();
   const toast = useToast();
   const [fullscreen, setFullscreen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [setup, setSetup] = useState<SetupValues>({});
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const ownPhoto = useCarPhoto();
   const [photoMenu, setPhotoMenu] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,16 +46,40 @@ export function GarageScreen() {
       setBusy(false);
     }
   }
-  const refresh = useCallback(() => { loadSetup(CAR).then(setSetup).catch(() => {}); }, []);
+  const refresh = useCallback(() => { loadSheets(CAR).then(setSheets).catch(() => setSheets([])); }, []);
   useEffect(refresh, [refresh]);
 
-  // One-line summary of the saved sheet for the Setup card.
-  const summary = [
-    setup.camber && `${t('Carrossage', 'Camber', 'Caída')} ${setup.camber}°`,
-    setup.caster && `${t('Chasse', 'Caster', 'Avance')} ${setup.caster}°`,
-    setup.diff && `${t('Diff.', 'Diff.', 'Dif.')} ${setup.diff}/6`,
-    setup.track && setup.track,
-  ].filter(Boolean).join(' · ');
+  // "Fiche 3": first number not already used by a sheet name.
+  const base = t('Fiche', 'Sheet', 'Ficha');
+  const names = new Set((sheets ?? []).map((s) => s.name.trim().toLowerCase()));
+  let next = (sheets?.length ?? 0) + 1;
+  while (names.has(`${base} ${next}`.toLowerCase())) next++;
+  const defaultName = `${base} ${next}`;
+
+  // Saves the new list, then shows it; tells the user if it could not be written at all.
+  async function store(list: Sheet[]) {
+    try {
+      await saveSheets(CAR, list);
+      setSheets(list);
+      return true;
+    } catch {
+      toast(t("Échec de l'enregistrement", 'Could not save', 'No se pudo guardar'));
+      return false;
+    }
+  }
+  async function createSheet(name: string, values = {}) {
+    const sheet: Sheet = { id: newSheetId(), name, values, updatedAt: Date.now() };
+    if (await store([sheet, ...(sheets ?? [])])) setOpenId(sheet.id);
+  }
+  async function duplicateSheet(s: Sheet) {
+    const copy: Sheet = { id: newSheetId(), name: `${s.name} (${t('copie', 'copy', 'copia')})`, values: { ...s.values }, updatedAt: Date.now() };
+    if (await store([copy, ...(sheets ?? [])])) toast(t('Fiche dupliquée', 'Sheet duplicated', 'Ficha duplicada'));
+  }
+  async function deleteSheet(s: Sheet) {
+    if (await store((sheets ?? []).filter((x) => x.id !== s.id))) toast(t('Fiche supprimée', 'Sheet deleted', 'Ficha eliminada'));
+  }
+  const openLatest = () => (sheets?.length ? setOpenId(sheets[0].id) : createSheet(defaultName));
+
   const soon = (what: string) => toast(t(`${what} : bientôt disponible`, `${what}: coming soon`, `${what}: disponible pronto`));
 
   return (
@@ -121,25 +146,21 @@ export function GarageScreen() {
 
       {/* PDF */}
       <View style={[st.row, { gap: 10, marginBottom: 12 }]}>
-        <SmallButton label={t('Fiche de réglages', 'Setup sheet', 'Ficha de reglajes')} leading="edit-note" onPress={() => setSheetOpen(true)} />
+        <SmallButton label={t('Fiche de réglages', 'Setup sheet', 'Ficha de reglajes')} leading="edit-note" onPress={openLatest} />
         <SmallButton label={t('Ajouter un PDF', 'Add a PDF', 'Añadir un PDF')} leading="upload-file" onPress={() => soon(t('Ajouter un PDF', 'Add a PDF', 'Añadir un PDF'))} />
       </View>
 
-      {/* Setup */}
-      <Pressable onPress={() => setSheetOpen(true)}>
-        <Card>
-          <View style={st.row}>
-            <Text style={{ flex: 1, color: C.text, fontSize: 16, fontWeight: '700' }}>Setup</Text>
-            <MaterialIcons name="north-east" size={16} color={C.textSecondary} />
-          </View>
-          <Text style={{ color: C.textSecondary, fontSize: 13, marginTop: 8 }}>
-            {summary || t('Aucun réglage enregistré pour le moment', 'No setup saved yet', 'Aún no hay reglajes guardados')}
-          </Text>
-          <Text style={{ color: C.accentBright, fontSize: 13, fontWeight: '600', marginTop: 8 }}>
-            {summary ? t('Ouvrir ma fiche de réglages', 'Open my setup sheet', 'Abrir mi ficha de reglajes') : t('Remplir ma fiche de réglages', 'Fill in my setup sheet', 'Rellenar mi ficha de reglajes')}
-          </Text>
-        </Card>
-      </Pressable>
+      {/* Setup sheets: list, search, create, duplicate, delete */}
+      <SheetList
+        sheets={sheets}
+        total={SHEET_TOTAL}
+        filled={filledCount}
+        defaultName={defaultName}
+        onOpen={setOpenId}
+        onCreate={(name) => createSheet(name)}
+        onDuplicate={duplicateSheet}
+        onDelete={deleteSheet}
+      />
 
       <RatioCalculator car={CAR} />
 
@@ -152,7 +173,7 @@ export function GarageScreen() {
       />
 
       <FullscreenPhoto visible={fullscreen} onClose={() => setFullscreen(false)} />
-      <SetupSheetScreen visible={sheetOpen} car={CAR} onClose={() => { setSheetOpen(false); refresh(); }} />
+      <SetupSheetScreen visible={openId !== null} car={CAR} sheetId={openId} onClose={() => { setOpenId(null); refresh(); }} />
     </ScrollView>
   );
 }
