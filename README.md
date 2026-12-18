@@ -62,6 +62,18 @@ Les comptes utilisent **Firebase Authentication**. Les informations du compte (n
 
 Ces valeurs ne sont pas secrètes : ce sont les règles de `firestore.rules` qui protègent les données.
 
+### Prochaine course
+
+La carte **Prochaine course** de l'accueil lit la collection `races` de Firestore et affiche la première course à venir (compte à rebours « J – N » calculé). Pour ajouter une course : **Firestore Database → Démarrer une collection** `races`, puis un document par course avec les champs :
+
+| Champ | Type | Exemple |
+|---|---|---|
+| `name` | string | `Grand Prix de Lyon` |
+| `date` | timestamp | 6 déc. 2026 à 09:30 |
+| `heat` | string (facultatif) | `3` |
+
+Tout le monde peut lire le calendrier ; seule la console Firebase peut le modifier.
+
 ## Développer
 
 Prérequis : [Node.js](https://nodejs.org) 22 ou plus récent.
@@ -103,6 +115,7 @@ src/
     firebaseConfig.ts     identifiants du projet Firebase
     auth.ts               comptes (inscription, connexion, e-mails)
     profile.ts            profil du pilote dans Firestore
+    races.ts              calendrier des courses dans Firestore (carte Prochaine course)
     setupSheet.ts         enregistre les fiches de réglages nommées (téléphone + compte Firestore)
     carPhoto.ts           photos de la voiture ajoutées par le pilote (bouton + du garage)
     photoFile.ts          copie de la photo (web) ; photoFile.native.ts pour iPhone et Android
