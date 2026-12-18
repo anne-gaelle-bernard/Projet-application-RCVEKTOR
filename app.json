@@ -1,17 +1,26 @@
 {
   "expo": {
     "name": "RCVEKTOR",
-    "slug": "rcvektor",
-    "owner": "annegaelles-team",
-    "extra": { "eas": { "projectId": "059e6dfc-1ad3-4bae-85ee-2f1d241d3c21" } },
-    "runtimeVersion": { "policy": "sdkVersion" },
+    "slug": "rc-project",
+    "owner": "anne-gaelle1607s-team",
+    "extra": {
+      "eas": {
+        "projectId": "59426bb0-fec6-45de-a1c2-e423dc6f8be3"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.rcvektor.app"
+      "bundleIdentifier": "com.rcvektor.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.rcvektor.app",

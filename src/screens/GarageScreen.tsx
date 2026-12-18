@@ -128,12 +128,18 @@ export function GarageScreen() {
       <Card>
         <View style={st.row}>
           <View style={{ flex: 1 }}>
-            <Overline>TEAM ASSOCIATED</Overline>
+            <Overline>{t('TEAM ASSOCIATED · ÉCHELLE 1/8', 'TEAM ASSOCIATED · 1/8 SCALE', 'TEAM ASSOCIATED · ESCALA 1/8')}</Overline>
             <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', marginTop: 4 }}>RC8B4e</Text>
           </View>
-          <View style={st.scale}>
-            <Text style={{ color: C.accentBright, fontSize: 12, fontWeight: '700' }}>1/8</Text>
-          </View>
+          {photos.length > 0 && (
+            <View
+              style={[st.row, st.scale]}
+              accessibilityLabel={t(`Photo ${shownIndex + 1} sur ${photos.length}`, `Photo ${shownIndex + 1} of ${photos.length}`, `Foto ${shownIndex + 1} de ${photos.length}`)}
+            >
+              <MaterialIcons name="photo-library" size={13} color={C.accentBright} style={{ marginRight: 5 }} />
+              <Text style={{ color: C.accentBright, fontSize: 12, fontWeight: '700' }}>{shownIndex + 1}/{photos.length}</Text>
+            </View>
+          )}
         </View>
         <Gap h={10} />
         {photos.length > 0
