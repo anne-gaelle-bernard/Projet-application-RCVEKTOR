@@ -148,10 +148,6 @@ export function GarageScreen() {
             </Pressable>
           )}
         <View style={[st.row, st.cardFooter]}>
-          <Pressable style={st.row} onPress={() => soon(t('Vue 360°', '360° view', 'Vista 360°'))} hitSlop={8}>
-            <MaterialIcons name="360" size={16} color={C.accent} />
-            <Text style={{ color: C.accentBright, fontSize: 13, fontWeight: '600', marginLeft: 6 }}>{t('Vue 360°', '360° view', 'Vista 360°')}</Text>
-          </Pressable>
           <View style={{ flex: 1 }} />
           <Pressable style={st.row} onPress={() => setFullscreen(true)} hitSlop={8}>
             <Text style={{ color: C.textSecondary, fontSize: 12 }}>{t('Plein écran', 'Full screen', 'Pantalla completa')}</Text>
