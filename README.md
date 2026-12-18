@@ -37,6 +37,19 @@ Avec un identifiant Apple gratuit, l'application expire au bout de **7 jours** :
 
 Le build GitHub lance aussi l'application dans un simulateur iPhone et publie des captures d'écran avec la version. Pour l'utiliser vous-même : créez un compte gratuit sur **[appetize.io](https://appetize.io)** puis envoyez-y **RCVEKTOR-simulator.zip**.
 
+## Installer sur un vrai iPhone (EAS Build)
+
+Il faut un compte Apple Developer (99 €/an) et un compte Expo.
+
+```bash
+npx eas-cli login                                        # compte Expo
+npx eas-cli device:create                                # enregistre ton iPhone (QR code à scanner)
+npx eas-cli build --platform ios --profile preview       # .ipa installable sur les iPhone enregistrés
+```
+
+À la fin, Expo donne un lien et un QR code : ouvre-le sur l'iPhone pour installer l'app.
+Autres profils (`eas.json`) : `simulator` (simulateur iPhone), `production` (App Store). Android : `--platform android --profile preview` donne un APK.
+
 ## Comptes et base de données (Firebase)
 
 Les comptes utilisent **Firebase Authentication**. Les informations du compte (nom du pilote, langue, date d'inscription) sont enregistrées dans **Cloud Firestore**, dans un document `users/{uid}` par pilote. Tout est gratuit (formule Spark).
