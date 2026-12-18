@@ -71,10 +71,6 @@ export function GarageScreen() {
     const sheet: Sheet = { id: newSheetId(), name, values, updatedAt: Date.now() };
     if (await store([sheet, ...(sheets ?? [])])) setOpenId(sheet.id);
   }
-  async function duplicateSheet(s: Sheet) {
-    const copy: Sheet = { id: newSheetId(), name: `${s.name} (${t('copie', 'copy', 'copia')})`, values: { ...s.values }, updatedAt: Date.now() };
-    if (await store([copy, ...(sheets ?? [])])) toast(t('Fiche dupliquée', 'Sheet duplicated', 'Ficha duplicada'));
-  }
   async function deleteSheet(s: Sheet) {
     if (await store((sheets ?? []).filter((x) => x.id !== s.id))) toast(t('Fiche supprimée', 'Sheet deleted', 'Ficha eliminada'));
   }
@@ -150,7 +146,7 @@ export function GarageScreen() {
         <SmallButton label={t('Ajouter un PDF', 'Add a PDF', 'Añadir un PDF')} leading="upload-file" onPress={() => soon(t('Ajouter un PDF', 'Add a PDF', 'Añadir un PDF'))} />
       </View>
 
-      {/* Setup sheets: list, search, create, duplicate, delete */}
+      {/* Setup sheets: list, search, create, delete */}
       <SheetList
         sheets={sheets}
         total={SHEET_TOTAL}
@@ -158,7 +154,6 @@ export function GarageScreen() {
         defaultName={defaultName}
         onOpen={setOpenId}
         onCreate={(name) => createSheet(name)}
-        onDuplicate={duplicateSheet}
         onDelete={deleteSheet}
       />
 

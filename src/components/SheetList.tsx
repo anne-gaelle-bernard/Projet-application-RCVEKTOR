@@ -13,11 +13,10 @@ type Props = {
   defaultName: string;
   onOpen: (id: string) => void;
   onCreate: (name: string) => void;
-  onDuplicate: (sheet: Sheet) => void;
   onDelete: (sheet: Sheet) => void;
 };
 
-/** The car's named setup sheets: open, create, duplicate or delete one. */
+/** The car's named setup sheets: open, create or delete one. */
 export function SheetList(p: Props) {
   const { t, lang } = useLang();
   const [creating, setCreating] = useState(false);
@@ -153,9 +152,6 @@ export function SheetList(p: Props) {
             <Pressable style={{ flex: 1, paddingVertical: 10 }} onPress={() => p.onOpen(s.id)} accessibilityRole="button" accessibilityLabel={s.name}>
               <Text style={st.name} numberOfLines={1}>{s.name || t('Fiche sans nom', 'Untitled sheet', 'Ficha sin nombre')}</Text>
               <Text style={st.hint} numberOfLines={1}>{info}</Text>
-            </Pressable>
-            <Pressable onPress={() => p.onDuplicate(s)} hitSlop={6} style={st.iconBtn} accessibilityLabel={t('Dupliquer', 'Duplicate', 'Duplicar')}>
-              <MaterialIcons name="content-copy" size={18} color={C.textSecondary} />
             </Pressable>
             <Pressable
               onPress={() => askDelete(s)}
