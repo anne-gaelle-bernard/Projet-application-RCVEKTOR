@@ -138,7 +138,8 @@ function HomeFeed({ userName }: { userName: string | null }) {
       <Gap h={10} />
       <View style={[st.row, { gap: 10 }]}>
         <SmallButton label="Instagram" leading="photo-camera" onPress={() => soon('Instagram')} />
-        <SmallButton label="YouTube" leading="smart-display" onPress={() => soon('YouTube')} />
+        <SmallButton label="Facebook" leading="facebook" onPress={() => soon('Facebook')} />
+        <SmallButton label="TikTok" leading="tiktok" onPress={() => soon('TikTok')} />
       </View>
     </ScrollView>
   );

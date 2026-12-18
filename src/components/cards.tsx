@@ -62,7 +62,7 @@ export function LinkText({ label, onPress }: { label: string; onPress: () => voi
 export function SmallButton(p: { label: string; leading?: IconName; trailing?: IconName; onPress: () => void }) {
   return (
     <Pressable onPress={p.onPress} style={({ pressed }) => [cs.small, pressed && { backgroundColor: C.surfaceHi }]}>
-      {p.leading && <MaterialIcons name={p.leading} size={17} color={C.text} style={{ marginRight: 7 }} />}
+      {p.leading && <MaterialIcons name={p.leading} size={17} color={C.text} style={{ marginRight: 6 }} />}
       <Text numberOfLines={1} style={{ color: C.text, fontSize: 12, fontWeight: '600', flexShrink: 1 }}>{p.label}</Text>
       {p.trailing && <MaterialIcons name={p.trailing} size={15} color={C.textSecondary} style={{ marginLeft: 6 }} />}
     </Pressable>
@@ -73,7 +73,7 @@ const cs = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   card: { marginBottom: 12, padding: 16, borderRadius: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
   small: {
-    flex: 1, height: 44, borderRadius: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    flex: 1, height: 44, borderRadius: 10, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     backgroundColor: C.surface, borderWidth: 1, borderColor: C.line,
   },
 });
