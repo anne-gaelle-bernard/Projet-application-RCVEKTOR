@@ -95,18 +95,6 @@ const F: Record<string, Def> = {
   rideHeightPos: { l: ['Garde au sol', 'Ride height', 'Altura'], opts: n('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11') },
   caster: { l: ['Chasse', 'Caster', 'Avance'], opts: [['3', '3°'], ['6', '6°'], ['9', '9°'], ['12', '12°']] },
   camber: { l: ['Carrossage', 'Camber', 'Caída'], opts: [['1.0', '1.0°'], ['1.5', '1.5°'], ['2.0', '2.0°'], ['2.5', '2.5°']] },
-  toeOut: { l: ['Pincement (ouv.)', 'Toe out', 'Convergencia (ap.)'], unit: 'deg' },
-  chassis: { l: ['Châssis', 'Chassis', 'Chasis'], opts: [['gr25', 'Graphite 2.5mm'], ['gr20', 'Graphite 2.0mm'], ['alu', 'Alu'], ['aluflex', 'Alu flex']] },
-  podLink: { l: ['Biellette de pod', 'Pod link', 'Bieleta del pod'], opts: [['outer', ['Extérieur', 'Outer', 'Exterior']], ['inner', ['Intérieur', 'Inner', 'Interior']]] },
-  battery: { l: ['Position batterie', 'Battery position', 'Posición batería'], opts: [['inline', ['En ligne', 'Inline', 'En línea']], ['cross', ['En travers', 'Cross chassis', 'Transversal']]] },
-  rearWing: { l: ['Aileron arrière', 'Rear wing', 'Alerón trasero'], opts: [['standard', 'Standard']] },
-  armBrace: { l: ['Renfort de bras', 'Arm brace', 'Refuerzo de brazo'], opts: YES_NO },
-  ackermann: { l: ['Position Ackermann', 'Ackermann position', 'Posición Ackermann'], opts: n('1', '2') },
-  frontSpoiler: { l: ['Becquet avant', 'Front spoiler', 'Alerón delantero'], opts: [['low', ['Faible appui', 'Low downforce', 'Baja carga']], ['high', ['Fort appui', 'High downforce', 'Alta carga']]] },
-  steeringAngle: { l: ['Angle de braquage', 'Steering angle', 'Ángulo de giro'], unit: '°' },
-  frontWidthShim: { l: ['Cale largeur AV', 'Front width shim', 'Supl. ancho del.'], unit: 'mm' },
-  rearWidthShim: { l: ['Cale largeur AR', 'Rear width shim', 'Supl. ancho tras.'], unit: 'mm' },
-  rearWingPos: { l: ['Position aileron arrière', 'Rear wing position', 'Posición alerón trasero'], opts: n('1', '2', '3', '4', '5', '6', '7', '8') },
   comments: { l: ['Commentaires', 'Comments', 'Comentarios'] },
 };
 const TOTAL = Object.keys(F).length;
@@ -233,7 +221,7 @@ function PistonMarker({ holes }: { holes: number }) {
 // is a tap zone: [field, option or null for a value, x1, y1, x2, y2] in image pixels.
 type Spot = [k: string, opt: string | null, x1: number, y1: number, x2: number, y2: number];
 type DrawingDef = { src: ImageSourcePropType; w: number; h: number; spots: Spot[] };
-const DRAWINGS: Record<'side' | 'front' | 'caster' | 'top', DrawingDef> = {
+const DRAWINGS: Record<'side' | 'front' | 'caster', DrawingDef> = {
   side: {
     src: require('../../assets/setup/setup-side.png'), w: 1200, h: 578,
     spots: [
@@ -265,23 +253,8 @@ const DRAWINGS: Record<'side' | 'front' | 'caster' | 'top', DrawingDef> = {
       ['camber', '1.0', 882, 245, 915, 278], ['camber', '1.5', 955, 245, 987, 278], ['camber', '2.0', 1027, 243, 1060, 276], ['camber', '2.5', 1100, 243, 1132, 276],
     ],
   },
-  top: {
-    src: require('../../assets/setup/setup-top.png'), w: 1200, h: 878,
-    spots: [
-      ['toeOut', null, 95, 48, 190, 85],
-      ['chassis', 'gr25', 558, 58, 590, 90], ['chassis', 'gr20', 558, 97, 590, 130], ['chassis', 'alu', 558, 137, 590, 168], ['chassis', 'aluflex', 558, 176, 590, 208],
-      ['podLink', 'outer', 640, 92, 670, 122], ['podLink', 'inner', 640, 136, 670, 166],
-      ['battery', 'inline', 930, 64, 962, 96], ['battery', 'cross', 930, 104, 962, 138],
-      ['rearWing', 'standard', 1105, 64, 1138, 94],
-      ['armBrace', 'yes', 172, 360, 202, 390], ['armBrace', 'no', 205, 360, 235, 390],
-      ['ackermann', '1', 318, 380, 342, 404], ['ackermann', '2', 342, 380, 366, 404],
-      ['frontSpoiler', 'low', 182, 626, 212, 660], ['frontSpoiler', 'high', 182, 672, 212, 706],
-      ['steeringAngle', null, 238, 625, 412, 668], ['frontWidthShim', null, 435, 628, 620, 672], ['rearWidthShim', null, 670, 635, 845, 680],
-      ...Array.from({ length: 8 }, (_, i): Spot => ['rearWingPos', String(i + 1), 1035, 602 + i * 24.3, 1082, 626 + i * 24.3]),
-    ],
-  },
 };
-const ROUND = new Set(['wingPosSide', 'rearWingPos', 'ackermann']);
+const ROUND = new Set(['wingPosSide']);
 
 /** The scanned drawing with its printed boxes turned into fields. */
 function Drawing({ d }: { d: DrawingDef }) {
@@ -468,7 +441,6 @@ function RightColumn({ wide }: { wide: boolean }) {
       <Panel><Drawing d={DRAWINGS.side} /></Panel>
       <Panel><Drawing d={DRAWINGS.front} /></Panel>
       <Panel><Drawing d={DRAWINGS.caster} /></Panel>
-      <Panel><Drawing d={DRAWINGS.top} /></Panel>
     </View>
   );
 }
