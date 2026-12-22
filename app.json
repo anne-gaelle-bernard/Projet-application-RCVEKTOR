@@ -18,6 +18,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rcvektor.app",
+      "icon": "./assets/icon-ios.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -52,8 +53,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "RCVEKTOR utilise tes photos pour afficher ta voiture dans le garage.",
-          "cameraPermission": "RCVEKTOR utilise l'appareil photo pour prendre ta voiture en photo.",
+          "photosPermission": "RCVEKTOR utilise tes photos pour afficher ta voiture et tes fiches de réglages dans le garage.",
+          "cameraPermission": "RCVEKTOR utilise l'appareil photo pour prendre en photo ta voiture et tes fiches de réglages.",
           "microphonePermission": false
         }
       ]

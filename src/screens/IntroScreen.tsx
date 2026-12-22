@@ -102,7 +102,7 @@ function HeroLogo() {
           })}
         </Svg>
       </Animated.View>
-      <Image source={require('../../assets/logo.png')} style={{ width: 200, height: 200 }} accessibilityLabel="Logo RC VEKTOR" />
+      <Image source={require('../../assets/logo.png')} style={{ width: 200, height: 200, borderRadius: 100 }} accessibilityLabel="Logo RC VEKTOR" />
     </View>
   );
 }

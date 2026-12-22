@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Card, CarPhoto, SmallButton } from '../components/cards';
+import { Card, CarPhoto } from '../components/cards';
 import { Gap, IconName, PrimaryButton } from '../components/ui';
 import { useToast } from '../components/Toast';
 import { RatioCalculator } from '../components/RatioCalculator';
 import { useLang } from '../lib/i18n';
-import { loadSheets, newSheetId, saveSheets, Sheet } from '../lib/setupSheet';
 import { addCarPhotos, CAR, removeCarPhoto, useCarPhotos } from '../lib/carPhoto';
 import { PhotoCarousel } from '../components/PhotoCarousel';
-import { SheetList } from '../components/SheetList';
-import { filledCount, SetupSheetScreen, SHEET_TOTAL } from './SetupSheetScreen';
+import { SheetPhotos } from '../components/SheetPhotos';
 import { C } from '../theme';
 
 // ---- Nav · 02 Garage --------------------------------------------------------
@@ -19,8 +17,6 @@ export function GarageScreen() {
   const { t } = useLang();
   const toast = useToast();
   const [fullscreen, setFullscreen] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const photos = useCarPhotos();
   const [photoIndex, setPhotoIndex] = useState(0);
   const shownIndex = Math.min(photoIndex, Math.max(0, photos.length - 1));
@@ -51,36 +47,6 @@ export function GarageScreen() {
       setBusy(false);
     }
   }
-  const refresh = useCallback(() => { loadSheets(CAR).then(setSheets).catch(() => setSheets([])); }, []);
-  useEffect(refresh, [refresh]);
-
-  // "Fiche 3": first number not already used by a sheet name.
-  const base = t('Fiche', 'Sheet', 'Ficha');
-  const names = new Set((sheets ?? []).map((s) => s.name.trim().toLowerCase()));
-  let next = (sheets?.length ?? 0) + 1;
-  while (names.has(`${base} ${next}`.toLowerCase())) next++;
-  const defaultName = `${base} ${next}`;
-
-  // Saves the new list, then shows it; tells the user if it could not be written at all.
-  async function store(list: Sheet[]) {
-    try {
-      await saveSheets(CAR, list);
-      setSheets(list);
-      return true;
-    } catch {
-      toast(t("Échec de l'enregistrement", 'Could not save', 'No se pudo guardar'));
-      return false;
-    }
-  }
-  async function createSheet(name: string, values = {}) {
-    const sheet: Sheet = { id: newSheetId(), name, values, updatedAt: Date.now() };
-    if (await store([sheet, ...(sheets ?? [])])) setOpenId(sheet.id);
-  }
-  async function deleteSheet(s: Sheet) {
-    if (await store((sheets ?? []).filter((x) => x.id !== s.id))) toast(t('Fiche supprimée', 'Sheet deleted', 'Ficha eliminada'));
-  }
-  const openLatest = () => (sheets?.length ? setOpenId(sheets[0].id) : createSheet(defaultName));
-
   const soon = (what: string) => toast(t(`${what} : bientôt disponible`, `${what}: coming soon`, `${what}: disponible pronto`));
 
   return (
@@ -156,21 +122,8 @@ export function GarageScreen() {
         </View>
       </Card>
 
-      {/* Open the latest setup sheet */}
-      <View style={[st.row, { gap: 10, marginBottom: 12 }]}>
-        <SmallButton label={t('Fiche de réglages', 'Setup sheet', 'Ficha de reglajes')} leading="edit-note" onPress={openLatest} />
-      </View>
-
-      {/* Setup sheets: list, search, create, delete */}
-      <SheetList
-        sheets={sheets}
-        total={SHEET_TOTAL}
-        filled={filledCount}
-        defaultName={defaultName}
-        onOpen={setOpenId}
-        onCreate={(name) => createSheet(name)}
-        onDelete={deleteSheet}
-      />
+      {/* Setup sheets: photos of the paper sheets */}
+      <SheetPhotos />
 
       <RatioCalculator car={CAR} />
 
@@ -183,7 +136,6 @@ export function GarageScreen() {
       />
 
       <FullscreenPhoto visible={fullscreen} index={shownIndex} onIndex={setPhotoIndex} onClose={() => setFullscreen(false)} />
-      <SetupSheetScreen visible={openId !== null} car={CAR} sheetId={openId} onClose={() => { setOpenId(null); refresh(); }} />
     </ScrollView>
   );
 }

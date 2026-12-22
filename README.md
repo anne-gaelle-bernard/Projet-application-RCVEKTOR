@@ -99,15 +99,14 @@ src/
     IntroScreen.tsx       écran d'accueil (logo animé)
     AuthScreens.tsx       connexion, inscription, mot de passe oublié, validation de l'e-mail
     HomeScreen.tsx        page d'accueil, cartes, statistiques, barre d'onglets
-    GarageScreen.tsx      onglet Garage : ma voiture, plein écran, PDF, setup, pièces
-    SetupSheetScreen.tsx  fiche de réglages à remplir, présentée comme la fiche papier (set-up sheet)
+    GarageScreen.tsx      onglet Garage : ma voiture, plein écran, fiches de réglages en photo, ratio, pièces
     ProfileScreen.tsx     mon compte : infos du compte, nom du pilote, langue, mot de passe
   components/
     ui.tsx                boutons, champs, mises en page communes
     cards.tsx             cartes, photo de la voiture, petits boutons (accueil + garage)
     LanguageSwitch.tsx    sélecteur FR / EN / ES
-    RatioCalculator.tsx   calcul du ratio de transmission (page Garage)
-    SheetList.tsx         liste des fiches de réglages du Garage : recherche, nouvelle, supprimer
+    RatioCalculator.tsx   calcul du ratio de transmission : couronne ÷ pignon (page Garage)
+    SheetPhotos.tsx       fiches de réglages du Garage : prendre en photo, consulter, supprimer
     PhotoCarousel.tsx     photos de la voiture à faire glisser (Garage + plein écran)
     Toast.tsx             messages en bas de l'écran
   lib/
@@ -116,7 +115,7 @@ src/
     auth.ts               comptes (inscription, connexion, e-mails)
     profile.ts            profil du pilote dans Firestore
     races.ts              calendrier des courses dans Firestore (carte Prochaine course)
-    setupSheet.ts         enregistre les fiches de réglages nommées (téléphone + compte Firestore)
+    sheetPhoto.ts         photos des fiches de réglages, gardées sur le téléphone
     carPhoto.ts           photos de la voiture ajoutées par le pilote (bouton + du garage)
     photoFile.ts          copie de la photo (web) ; photoFile.native.ts pour iPhone et Android
     i18n.ts               langues
