@@ -64,13 +64,17 @@ Ces valeurs ne sont pas secrètes : ce sont les règles de `firestore.rules` qui
 
 ### Prochaine course
 
-La carte **Prochaine course** de l'accueil lit la collection `races` de Firestore et affiche la première course à venir (compte à rebours « J – N » calculé). Pour ajouter une course : **Firestore Database → Démarrer une collection** `races`, puis un document par course avec les champs :
+La carte **Prochaine course** de l'accueil et l'onglet **Courses** (calendrier, en direct, résultats) lisent la collection `races` de Firestore et affiche la première course à venir (compte à rebours « J – N » calculé). Pour ajouter une course : **Firestore Database → Démarrer une collection** `races`, puis un document par course avec les champs :
 
 | Champ | Type | Exemple |
 |---|---|---|
 | `name` | string | `Grand Prix de Lyon` |
 | `date` | timestamp | 6 déc. 2026 à 09:30 |
 | `heat` | string (facultatif) | `3` |
+| `place` | string (facultatif) | `Saint-Priest` |
+| `podium` | array de strings (facultatif, après la course) | `Léa`, `Tom`, `Sam` (vainqueur en premier) |
+
+Une course est affichée « En direct » pendant 8 heures après son heure de départ.
 
 Tout le monde peut lire le calendrier ; seule la console Firebase peut le modifier.
 
@@ -99,6 +103,7 @@ src/
     IntroScreen.tsx       écran d'accueil (logo animé)
     AuthScreens.tsx       connexion, inscription, mot de passe oublié, validation de l'e-mail
     HomeScreen.tsx        page d'accueil, cartes, statistiques, barre d'onglets
+    RacesScreen.tsx       onglet Courses : calendrier de la semaine, courses en direct, résultats et podium
     GarageScreen.tsx      onglet Garage : ma voiture, plein écran, fiches de réglages en photo, ratio, pièces
     ProfileScreen.tsx     mon compte : infos du compte, nom du pilote, langue, mot de passe
   components/

@@ -9,6 +9,7 @@ import { useLang } from '../lib/i18n';
 import { useToast } from '../components/Toast';
 import { daysUntil, loadNextRace, Race, raceLine } from '../lib/races';
 import { GarageScreen } from './GarageScreen';
+import { RacesScreen } from './RacesScreen';
 import { Card, LinkText, Overline, SmallButton, StudioCarPhoto } from '../components/cards';
 import { C, accentGradient } from '../theme';
 
@@ -38,7 +39,7 @@ export function HomeScreen(p: { userName: string | null; onLogin: () => void; on
           <MaterialIcons name={signedIn ? 'person' : 'login'} size={18} color={C.textSecondary} />
         </Pressable>
       </View>
-      <View style={{ flex: 1 }}>{p.tab === 'home' ? <HomeFeed userName={p.userName} /> : p.tab === 'garage' ? <GarageScreen /> : <ComingSoon tab={p.tab} />}</View>
+      <View style={{ flex: 1 }}>{p.tab === 'home' ? <HomeFeed userName={p.userName} /> : p.tab === 'garage' ? <GarageScreen /> : p.tab === 'races' ? <RacesScreen /> : <ComingSoon tab={p.tab} />}</View>
       <BottomNav tab={p.tab} onTab={p.onTab} />
     </View>
   );
