@@ -9,7 +9,7 @@ import { useLang } from '../lib/i18n';
 import { useToast } from '../components/Toast';
 import { daysUntil, loadNextRace, Race, raceLine } from '../lib/races';
 import { GarageScreen } from './GarageScreen';
-import { Card, CarPhoto, LinkText, Overline, SmallButton } from '../components/cards';
+import { Card, LinkText, Overline, SmallButton, StudioCarPhoto } from '../components/cards';
 import { C, accentGradient } from '../theme';
 
 type Tab = 'home' | 'garage' | 'races' | 'explore';
@@ -88,7 +88,8 @@ function HomeFeed({ userName }: { userName: string | null }) {
           <LinkText label={t('V8 électrique', 'Electric V8', 'V8 eléctrico')} onPress={() => soon(t('Garage', 'Garage', 'Garaje'))} />
         </View>
         <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', marginTop: 4, marginBottom: 10 }}>RC8B4e</Text>
-        <CarPhoto />
+        {/* Always the original photo of the car: the garage photos do not replace it here */}
+        <StudioCarPhoto />
       </Card>
 
       {/* Performances */}

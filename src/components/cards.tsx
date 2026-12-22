@@ -17,6 +17,11 @@ export function CarPhoto() {
       </View>
     );
   }
+  return <StudioCarPhoto />;
+}
+
+/** The original studio photo of the car, edges faded into the card. */
+export function StudioCarPhoto() {
   const fade = (dir: 'h' | 'v', reverse: boolean) => (
     <LinearGradient
       pointerEvents="none"
