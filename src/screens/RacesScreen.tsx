@@ -3,10 +3,15 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card } from '../components/cards';
 import { Lang, useLang } from '../lib/i18n';
-import { DAY_LETTERS, daysUntil, loadRaces, MONTH_NAMES, Race, raceLine, sameDay } from '../lib/races';
+import { DAY_LETTERS, daysUntil, loadRaces, MONTH_NAMES, Race as FirestoreRace, raceLine, sameDay } from '../lib/races';
+import { EventKind, removeMyEvent, useMyEvents } from '../lib/events';
+import { useToast } from '../components/Toast';
+import { AddEventSheet } from '../components/AddEventSheet';
 import { C } from '../theme';
 
 type View3 = 'calendar' | 'live' | 'results';
+/** A club race from Firestore, or one of the driver's own entries (mine). */
+type Race = FirestoreRace & { kind: EventKind; mine: boolean };
 /** A race counts as live from its start time and for this long after. */
 const LIVE_HOURS = 8;
 
@@ -21,10 +26,15 @@ export function RacesScreen() {
   const { t } = useLang();
   const [view, setView] = useState<View3>('calendar');
   // undefined = loading, null = could not load
-  const [races, setRaces] = useState<Race[] | null | undefined>(undefined);
+  const [club, setClub] = useState<FirestoreRace[] | null | undefined>(undefined);
+  const mine = useMyEvents();
+  const races = useMemo<Race[]>(() => [
+    ...(club ?? []).map((r) => ({ ...r, kind: 'race' as const, mine: false })),
+    ...mine.map((e) => ({ id: e.id, name: e.name, date: new Date(e.date), heat: null, place: e.place, podium: [], kind: e.kind, mine: true })),
+  ].sort((a, b) => a.date.getTime() - b.date.getTime()), [club, mine]);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(() => loadRaces().then(setRaces).catch(() => setRaces(null)), []);
+  const load = useCallback(() => loadRaces().then(setClub).catch(() => setClub(null)), []);
   useEffect(() => { load(); }, [load]);
   const refresh = () => { setRefreshing(true); load().finally(() => setRefreshing(false)); };
 
@@ -62,10 +72,16 @@ export function RacesScreen() {
         })}
       </View>
 
-      {races === undefined ? (
+      {club === null && (
+        <View style={[st.row, st.warn]}>
+          <MaterialIcons name="cloud-off" size={16} color={C.textSecondary} />
+          <Text style={{ color: C.textSecondary, fontSize: 12, marginLeft: 8, flex: 1 }}>
+            {t('Courses du club indisponibles. Tire vers le bas pour réessayer.', 'Club races unavailable. Pull down to try again.', 'Carreras del club no disponibles. Desliza hacia abajo para reintentar.')}
+          </Text>
+        </View>
+      )}
+      {club === undefined ? (
         <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
-      ) : races === null ? (
-        <Empty icon="cloud-off" text={t('Impossible de charger les courses. Tire vers le bas pour réessayer.', 'Could not load the races. Pull down to try again.', 'No se pudieron cargar las carreras. Desliza hacia abajo para reintentar.')} />
       ) : view === 'calendar' ? (
         <CalendarView races={races} />
       ) : view === 'live' ? (
@@ -82,6 +98,7 @@ function CalendarView({ races }: { races: Race[] }) {
   const { t, lang } = useLang();
   const today = startOfDay(new Date());
   const [selected, setSelected] = useState(today);
+  const [adding, setAdding] = useState(false);
   const [week, setWeek] = useState(weekStart(today));
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   // The month shown is the one most of the week falls in (its Thursday).
@@ -130,17 +147,25 @@ function CalendarView({ races }: { races: Race[] }) {
         </View>
       </Card>
 
+      <Pressable onPress={() => setAdding(true)} style={({ pressed }) => [st.addBtn, pressed && { backgroundColor: C.surfaceHi }]} accessibilityRole="button">
+        <MaterialIcons name="add" size={18} color={C.accent} />
+        <Text style={{ color: C.text, fontSize: 13, fontWeight: '700', marginLeft: 6 }}>
+          {t(`Ajouter le ${selected.getDate()} ${MONTH_NAMES.FR[selected.getMonth()].toLowerCase()}`, `Add on ${MONTH_NAMES.EN[selected.getMonth()]} ${selected.getDate()}`, `Añadir el ${selected.getDate()} de ${MONTH_NAMES.ES[selected.getMonth()].toLowerCase()}`)}
+        </Text>
+      </Pressable>
+
       {onDay.length > 0 ? (
         onDay.map((r) => <RaceCard key={r.id} race={r} />)
       ) : (
         <Text style={{ color: C.textSecondary, fontSize: 13, textAlign: 'center', marginVertical: 10 }}>
-          {t('Aucune course ce jour-là.', 'No race that day.', 'Ninguna carrera ese día.')}
+          {t('Rien de prévu ce jour-là.', 'Nothing planned that day.', 'Nada previsto ese día.')}
         </Text>
       )}
+      <AddEventSheet visible={adding} day={selected} onClose={() => setAdding(false)} />
 
       {upcoming.length > 0 && (
         <>
-          <Text style={st.section}>{t('PROCHAINES COURSES', 'UPCOMING RACES', 'PRÓXIMAS CARRERAS')}</Text>
+          <Text style={st.section}>{t('À VENIR', 'UPCOMING', 'PRÓXIMAMENTE')}</Text>
           {upcoming.map((r) => (
             <RaceCard
               key={r.id}
@@ -178,7 +203,7 @@ function LiveView({ races }: { races: Race[] }) {
 function ResultsView({ races }: { races: Race[] }) {
   const { t } = useLang();
   const now = new Date();
-  const past = useMemo(() => races.filter((r) => r.date <= now && !isLive(r, now)).reverse(), [races]); // eslint-disable-line react-hooks/exhaustive-deps
+  const past = useMemo(() => races.filter((r) => r.kind === 'race' && r.date <= now && !isLive(r, now)).reverse(), [races]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!past.length) return <Empty icon="emoji-events" text={t('Aucun résultat pour le moment.', 'No results yet.', 'Ningún resultado por ahora.')} />;
   return <>{past.map((r) => <RaceCard key={r.id} race={r} results />)}</>;
 }
@@ -186,7 +211,15 @@ function ResultsView({ races }: { races: Race[] }) {
 // ---- Building blocks --------------------------------------------------------------
 function RaceCard({ race, live, results, onPress }: { race: Race; live?: boolean; results?: boolean; onPress?: () => void }) {
   const { t, lang } = useLang();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
   const days = daysUntil(race.date);
+  const kindLabel = race.kind === 'practice'
+    ? t('Séance', 'Practice', 'Entrenamiento')
+    : race.kind === 'event' ? t('Événement', 'Event', 'Evento') : t('Course', 'Race', 'Carrera');
+  const remove = () => removeMyEvent(race.id)
+    .then(() => toast(t('Supprimé du calendrier', 'Removed from the calendar', 'Eliminado del calendario')))
+    .catch(() => toast(t('Impossible de supprimer', 'Could not delete', 'No se pudo eliminar')));
   const badge = live
     ? t('EN DIRECT', 'LIVE', 'EN DIRECTO')
     : results
@@ -204,7 +237,28 @@ function RaceCard({ race, live, results, onPress }: { race: Race; live?: boolean
           </View>
         )}
       </View>
-      <Text style={{ color: C.textSecondary, fontSize: 12, marginTop: 4 }}>{fullLine(race, lang)}</Text>
+      <View style={[st.row, { marginTop: 4 }]}>
+        <View style={[st.kind, race.kind !== 'race' && { borderColor: C.line }]}>
+          <MaterialIcons name={KIND_ICON[race.kind]} size={11} color={race.kind === 'race' ? C.accent : C.textSecondary} />
+          <Text style={{ color: race.kind === 'race' ? C.accent : C.textSecondary, fontSize: 10, fontWeight: '700', marginLeft: 3 }}>{kindLabel}</Text>
+        </View>
+        <Text style={{ color: C.textSecondary, fontSize: 12, marginLeft: 8, flex: 1 }} numberOfLines={1}>{fullLine(race, lang)}</Text>
+        {race.mine && !confirm && (
+          <Pressable onPress={() => setConfirm(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Supprimer', 'Delete', 'Eliminar')}>
+            <MaterialIcons name="delete-outline" size={18} color={C.textMuted} />
+          </Pressable>
+        )}
+      </View>
+      {confirm && (
+        <View style={[st.row, { marginTop: 10, gap: 8, justifyContent: 'flex-end' }]}>
+          <Pressable onPress={() => setConfirm(false)} style={[st.mini, { backgroundColor: C.surfaceHi }]} accessibilityRole="button">
+            <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }}>{t('Annuler', 'Cancel', 'Cancelar')}</Text>
+          </Pressable>
+          <Pressable onPress={remove} style={[st.mini, { backgroundColor: C.accent }]} accessibilityRole="button">
+            <Text style={{ color: C.onAccent, fontSize: 12, fontWeight: '700' }}>{t('Supprimer', 'Delete', 'Eliminar')}</Text>
+          </Pressable>
+        </View>
+      )}
       {results && (
         race.podium.length ? (
           <View style={{ marginTop: 10, gap: 6 }}>
@@ -223,6 +277,7 @@ function RaceCard({ race, live, results, onPress }: { race: Race; live?: boolean
   );
 }
 
+const KIND_ICON = { race: 'flag', practice: 'timer', event: 'event' } as const;
 const PODIUM = ['#E8C547', C.silver, '#C98A4B'];
 
 /** "Saint-Priest · 06 déc. · Série 3 · 09:30" */
@@ -255,6 +310,13 @@ const st = StyleSheet.create({
   raceCard: { marginBottom: 10, padding: 14, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line },
   liveBadge: { backgroundColor: C.accent, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.onAccent, marginRight: 5 },
+  warn: { padding: 10, borderRadius: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line, marginBottom: 12 },
+  addBtn: {
+    height: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 12,
+    borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(227,6,19,0.55)',
+  },
+  kind: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(227,6,19,0.45)' },
+  mini: { height: 32, paddingHorizontal: 14, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   emptyIcon: {
     width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center',
     backgroundColor: C.surface, borderWidth: 1, borderColor: C.line,

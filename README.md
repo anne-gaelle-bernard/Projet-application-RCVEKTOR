@@ -76,6 +76,8 @@ La carte **Prochaine course** de l'accueil et l'onglet **Courses** (calendrier, 
 
 Une course est affichée « En direct » pendant 8 heures après son heure de départ.
 
+Chaque pilote peut aussi ajouter ses propres entrées depuis le calendrier (bouton **Ajouter le …** sous la semaine) : séance de roulage, course ou autre événement, avec heure et lieu. Elles sont gardées sur le téléphone et supprimables d'un appui sur la corbeille.
+
 Tout le monde peut lire le calendrier ; seule la console Firebase peut le modifier.
 
 ## Développer
@@ -111,6 +113,7 @@ src/
     cards.tsx             cartes, photo de la voiture, petits boutons (accueil + garage)
     LanguageSwitch.tsx    sélecteur FR / EN / ES
     RatioCalculator.tsx   calcul du ratio de transmission : couronne ÷ pignon (page Garage)
+    AddEventSheet.tsx     formulaire d'ajout au calendrier (séance, course, événement)
     SheetPhotos.tsx       fiches de réglages du Garage : prendre en photo, consulter, supprimer
     PhotoCarousel.tsx     photos de la voiture à faire glisser (Garage + plein écran)
     Toast.tsx             messages en bas de l'écran
@@ -119,6 +122,7 @@ src/
     firebaseConfig.ts     identifiants du projet Firebase
     auth.ts               comptes (inscription, connexion, e-mails)
     profile.ts            profil du pilote dans Firestore
+    events.ts             séances, courses et événements ajoutés par le pilote (gardés sur le téléphone)
     races.ts              calendrier des courses dans Firestore (carte Prochaine course)
     sheetPhoto.ts         photos des fiches de réglages, gardées sur le téléphone
     carPhoto.ts           photos de la voiture ajoutées par le pilote (bouton + du garage)
